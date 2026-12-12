@@ -59,7 +59,7 @@
     "@tiptap/starter-kit": "^3.35.0",
     "@tiptap/vue-3": "^3.35.0",
     "ai": "^6.0.338",
-    "better-auth": "~1.7.28",
+    "better-auth": "~1.7.30",
     "better-sqlite3": "^12.9.0",
     "drizzle-orm": "^0.45.1",
     "file-type": "^21.3.0",
