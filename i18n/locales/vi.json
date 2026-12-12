@@ -1,0 +1,387 @@
+{
+  "common": {
+    "language": "Ngôn ngữ",
+    "selectLanguage": "Chọn ngôn ngữ",
+    "save": "Lưu",
+    "cancel": "Hủy"
+  },
+  "home": {
+    "nav": {
+      "features": "Tính năng",
+      "pricing": "Bảng giá",
+      "openPositions": "Vị trí tuyển dụng",
+      "roadmap": "Lộ trình",
+      "blog": "Blog",
+      "github": "GitHub",
+      "dashboard": "Bảng điều khiển",
+      "logIn": "Đăng nhập",
+      "signUp": "Đăng ký"
+    },
+    "badge": "Hosted ATS for modern hiring teams",
+    "hero": {
+      "titleLine1": "Hiring software",
+      "titleHighlight": "that starts free.",
+      "subtitle": "Track your first role in Reqcore with 1 active job and 300 applicants free. Upgrade only when your hiring pipeline grows.",
+      "goToDashboard": "Đi đến bảng điều khiển",
+      "signIn": "Đăng nhập",
+      "createAccount": "Tạo tài khoản",
+      "ctaDemo": "Thử demo trực tiếp",
+      "ctaStart": "Start free",
+      "hint": "Try the demo with sample data, no sign-up needed"
+    },
+    "pillars": {
+      "yourData": {
+        "label": "One free active job",
+        "desc": "Run a real hiring process before you pay. No credit card needed."
+      },
+      "auditable": {
+        "label": "300 applicants included",
+        "desc": "Enough room to test sourcing, screening, and pipeline flow on a real role."
+      },
+      "unlimitedSeats": {
+        "label": "Không giới hạn người dùng",
+        "desc": "Add your hiring team without turning every collaborator into another seat charge."
+      }
+    },
+    "footer": {
+      "source": "Pricing",
+      "tagline": "Reqcore — applicant tracking that starts free"
+    }
+  },
+  "retention": {
+    "title": "Quyền riêng tư và lưu giữ",
+    "description": "Cấu hình thông báo quyền riêng tư và tự động xóa dữ liệu ứng viên sau thời hạn lưu giữ.",
+    "policy": {
+      "title": "Chính sách lưu giữ",
+      "description": "Được tính từ hoạt động tuyển dụng gần nhất của ứng viên.",
+      "enable": "Bật lưu giữ tự động",
+      "enableHelp": "Ứng viên hết hạn được đưa vào vùng cách ly trước khi xóa vĩnh viễn. Dữ liệu hiện có sẽ có thời gian xem xét trước.",
+      "months": "Thời hạn lưu giữ (tháng)",
+      "quarantineDays": "Thời gian cách ly (ngày)",
+      "quarantineHelp": "Khoảng thời gian có thể khôi phục trước khi xóa vĩnh viễn."
+    },
+    "privacy": {
+      "title": "Thông báo quyền riêng tư trên đơn ứng tuyển",
+      "description": "Hiển thị cho ứng viên trên biểu mẫu ứng tuyển công khai.",
+      "url": "URL chính sách quyền riêng tư",
+      "email": "Email liên hệ về quyền riêng tư",
+      "text": "Nội dung thông báo (không bắt buộc)",
+      "defaultNotice": "{organization} xử lý thông tin bạn gửi để đánh giá và phản hồi hồ sơ ứng tuyển. Ô đánh dấu chỉ xác nhận rằng thông báo này đã được hiển thị; đây không phải là sự đồng ý cho việc xử lý dữ liệu.",
+      "defaultNoticeFallback": "{organization} xử lý thông tin bạn gửi để đánh giá và phản hồi hồ sơ ứng tuyển. {organization} phải nêu rõ cơ sở pháp lý chính xác và tiêu chí lưu giữ; hãy liên hệ với tổ chức nếu thông tin đó không có tại đây hoặc trong thông báo tuyển dụng.",
+      "thisOrganization": "tổ chức này",
+      "policyLink": "Chính sách quyền riêng tư",
+      "contactLabel": "Liên hệ"
+    },
+    "save": {
+      "button": "Lưu thay đổi",
+      "saving": "Đang lưu…",
+      "saved": "Đã lưu!",
+      "permission": "Chỉ quản trị viên và chủ sở hữu mới có thể thay đổi các cài đặt này."
+    },
+    "review": {
+      "title": "Các lượt xóa sắp tới",
+      "description": "Ứng viên sắp hết hạn, đang cách ly hoặc được miễn lưu giữ.",
+      "instanceDisabled": "Quản trị viên hệ thống đã tạm dừng dọn dẹp tự động. Chính sách và dữ liệu xem xét không thay đổi.",
+      "loading": "Đang tải…",
+      "empty": "Không có gì cần xem xét. Không ứng viên nào sắp đạt giới hạn lưu giữ.",
+      "expires": "Hết hạn {date}",
+      "erases": "Xóa vào {date}",
+      "exemptUntil": "Được miễn đến {date}"
+    },
+    "status": {
+      "expiring": "Sắp hết hạn",
+      "expired": "Đã hết hạn",
+      "quarantined": "Đang cách ly",
+      "exempt": "Được miễn"
+    },
+    "actions": {
+      "export": "Xuất dữ liệu",
+      "restore": "Khôi phục",
+      "hold": "Thêm lệnh lưu giữ pháp lý",
+      "clearHold": "Gỡ lệnh lưu giữ pháp lý",
+      "erase": "Xóa ngay",
+      "holdPrompt": "Lý do lưu giữ pháp lý (ví dụ: tranh chấp đang diễn ra):",
+      "eraseConfirm": "Thao tác này xóa vĩnh viễn {name} và toàn bộ dữ liệu của họ, và không thể hoàn tác. Nhập đầy đủ họ tên ứng viên để xác nhận:"
+    },
+    "errors": {
+      "save": "Không thể lưu cài đặt",
+      "restore": "Không thể khôi phục ứng viên",
+      "hold": "Không thể thêm lệnh lưu giữ pháp lý",
+      "clearHold": "Không thể gỡ lệnh lưu giữ pháp lý",
+      "erase": "Không thể xóa ứng viên",
+      "eraseNameMismatch": "Tên không khớp. Ứng viên chưa bị xóa."
+    }
+  },
+  "career": {
+    "eyebrow": "Tuyển dụng",
+    "metaTitle": "{name} — Tuyển dụng",
+    "openRoles": "Vị trí đang tuyển",
+    "headlineWithName": "Vị trí đang tuyển tại {name}",
+    "openRolesCount": "{count} vị trí đang tuyển | {count} vị trí đang tuyển",
+    "filteredOf": "{shown} trong {total}",
+    "totalCount": "Tổng {total}",
+    "searchPlaceholder": "Tìm vị trí",
+    "allLocations": "Tất cả địa điểm",
+    "allTypes": "Tất cả loại hình",
+    "clear": "Xóa",
+    "emptyTitle": "Không có vị trí nào đang tuyển",
+    "emptyBody": "Hiện không có vị trí nào đang tuyển. Vui lòng quay lại sau.",
+    "noMatchesTitle": "Không có vị trí nào khớp với bộ lọc của bạn",
+    "clearFilters": "Xóa bộ lọc",
+    "notFoundTitle": "Trang tuyển dụng không khả dụng",
+    "notFoundBody": "Công ty này hiện không có trang tuyển dụng công khai.",
+    "offlineTitle": "{name} hiện không nhận hồ sơ ứng tuyển",
+    "offlineBody": "Vui lòng quay lại sau.",
+    "posted": "Đăng ngày {date}",
+    "poweredBy": "Được cung cấp bởi",
+    "readFullDescription": "Đọc toàn bộ mô tả",
+    "showLess": "Thu gọn",
+    "type": {
+      "full_time": "Toàn thời gian",
+      "part_time": "Bán thời gian",
+      "contract": "Hợp đồng",
+      "internship": "Thực tập"
+    },
+    "experience": {
+      "junior": "Junior",
+      "mid": "Trung cấp",
+      "senior": "Senior",
+      "lead": "Trưởng nhóm"
+    },
+    "remote": {
+      "remote": "Từ xa",
+      "hybrid": "Kết hợp",
+      "onsite": "Tại văn phòng"
+    }
+  },
+  "jobs": {
+    "list": {
+      "metaTitle": "Vị trí đang tuyển — Trang tuyển dụng",
+      "metaDescription": "Duyệt các vị trí đang tuyển trên Reqcore và ứng tuyển trực tiếp. Tìm cơ hội nghề nghiệp tiếp theo của bạn tại các công ty coi trọng sự minh bạch.",
+      "ogTitle": "Vị trí đang tuyển — Trang tuyển dụng Reqcore",
+      "ogDescription": "Duyệt các vị trí đang tuyển và ứng tuyển trực tiếp. Được vận hành bởi hệ thống ATS mã nguồn mở mà bạn thực sự sở hữu.",
+      "twitterDescription": "Duyệt các vị trí đang tuyển và ứng tuyển trực tiếp.",
+      "title": "Vị trí đang tuyển",
+      "subtitle": "Duyệt các vị trí đang tuyển hiện tại và tìm cơ hội tiếp theo của bạn.",
+      "searchPlaceholder": "Tìm vị trí theo chức danh hoặc địa điểm…",
+      "allTypes": "Tất cả loại hình",
+      "loading": "Đang tải danh sách vị trí…",
+      "errorLoad": "Không thể tải danh sách vị trí. Vui lòng thử lại.",
+      "retry": "Thử lại",
+      "emptyTitle": "Không có vị trí nào đang tuyển",
+      "emptyFiltered": "Không có vị trí nào khớp với bộ lọc hiện tại. Hãy thử điều chỉnh tìm kiếm của bạn.",
+      "emptyDefault": "Hiện không có vị trí nào đang tuyển. Vui lòng quay lại sau!",
+      "previous": "Trước",
+      "next": "Tiếp",
+      "pageOf": "Trang {page} / {total}",
+      "totalCount": "{count} vị trí đang tuyển | {count} vị trí đang tuyển"
+    },
+    "detail": {
+      "metaTitleFallback": "Chi tiết vị trí",
+      "metaDescriptionFallback": "Xem chi tiết vị trí và ứng tuyển",
+      "hiringNow": "Đang tuyển",
+      "metaApplyFor": "Ứng tuyển vị trí",
+      "metaAt": "tại",
+      "metaIn": "tại",
+      "notFoundTitle": "Không tìm thấy vị trí",
+      "notFoundBody": "Vị trí này có thể không còn khả dụng hoặc hiện không nhận hồ sơ ứng tuyển.",
+      "browseAll": "Xem tất cả vị trí",
+      "allPositions": "Tất cả vị trí",
+      "negotiable": "Có thể thương lượng",
+      "postedOn": "Đăng ngày {date}",
+      "applyNow": "Ứng tuyển ngay",
+      "applyTime": "Chỉ mất vài phút · Không cần tài khoản",
+      "seeAllRoles": "Xem tất cả vị trí đang tuyển tại {name}",
+      "careerPageTitle": "Cơ hội nghề nghiệp tại {name}",
+      "careerPageDescription": "Truy cập trang tuyển dụng của công ty và xem tất cả vị trí đang tuyển",
+      "companyLogoAlt": "Logo {name}",
+      "aboutRole": "Về vị trí này",
+      "questionsTitle": "Câu hỏi ứng tuyển",
+      "questionsIntro": "Bạn sẽ được yêu cầu trả lời {count} câu hỏi bổ sung khi ứng tuyển. | Bạn sẽ được yêu cầu trả lời {count} câu hỏi bổ sung khi ứng tuyển.",
+      "required": "Bắt buộc",
+      "readyTitle": "Sẵn sàng ứng tuyển?",
+      "readyBody": "Gửi hồ sơ ứng tuyển của bạn chỉ trong vài phút.",
+      "applyForPosition": "Ứng tuyển vị trí này"
+    },
+    "apply": {
+      "metaApplyPrefix": "Ứng tuyển",
+      "metaTitleFallback": "Ứng tuyển",
+      "metaDescriptionFallback": "Gửi hồ sơ ứng tuyển của bạn",
+      "notFoundTitle": "Không tìm thấy vị trí",
+      "notFoundBody": "Vị trí này có thể đã được tuyển hoặc không còn nhận hồ sơ ứng tuyển.",
+      "backHome": "Về trang chủ",
+      "backToDetails": "Quay lại chi tiết vị trí",
+      "genericError": "Đã xảy ra lỗi. Vui lòng thử lại.",
+      "validation": {
+        "firstNameRequired": "Vui lòng nhập tên",
+        "lastNameRequired": "Vui lòng nhập họ",
+        "emailRequired": "Vui lòng nhập email",
+        "emailInvalid": "Địa chỉ email không hợp lệ",
+        "phoneRequired": "Vui lòng nhập số điện thoại",
+        "resumeRequired": "Vui lòng đính kèm sơ yếu lý lịch/CV",
+        "coverLetterRequired": "Vui lòng nhập thư xin việc",
+        "coverLetterTooLong": "Thư xin việc tối đa 10.000 ký tự.",
+        "fileTooLarge": "Tệp quá lớn. Tối đa {max} MB.",
+        "fieldRequired": "Trường này là bắt buộc",
+        "answerTooLong": "Câu trả lời tối đa {max} ký tự.",
+        "rankingIncomplete": "Xếp hạng mỗi mục đúng một lần."
+      },
+      "errors": {
+        "field_required": "{field} là bắt buộc.",
+        "field_too_long": "{field} tối đa {max} ký tự.",
+        "field_invalid": "{field} không hợp lệ.",
+        "email_invalid": "Vui lòng nhập địa chỉ email hợp lệ.",
+        "privacy_not_accepted": "Vui lòng xác nhận bạn đã đọc thông báo về quyền riêng tư trước khi ứng tuyển.",
+        "answer_too_long": "Một trong các câu trả lời của bạn quá dài. Tối đa {max} ký tự.",
+        "question_answer_too_long": "Câu trả lời của bạn cho “{question}” quá dài. Tối đa {max} ký tự.",
+        "too_many_selections": "Bạn đã chọn quá nhiều lựa chọn. Tối đa {max}.",
+        "too_many_answers": "Đã gửi quá nhiều câu trả lời.",
+        "no_form_data": "Chúng tôi không đọc được hồ sơ bạn gửi. Vui lòng thử lại.",
+        "invalid_responses_format": "Chúng tôi không đọc được câu trả lời của bạn. Vui lòng thử lại.",
+        "job_not_open": "Vị trí này không còn nhận hồ sơ ứng tuyển.",
+        "phone_required": "Vị trí này bắt buộc phải có số điện thoại.",
+        "resume_required": "Vị trí này bắt buộc phải có CV.",
+        "cover_letter_required": "Vị trí này bắt buộc phải có thư xin việc.",
+        "open_applications_closed": "Nhà tuyển dụng này hiện không nhận hồ sơ ứng tuyển tự do.",
+        "talent_bank_opt_in_required": "Hồ sơ ứng tuyển tự do chỉ được lưu giữ khi có sự đồng ý của bạn, vì vậy bạn cần tích vào ô này.",
+        "missing_required_answers": "Thiếu câu trả lời bắt buộc: {questions}",
+        "file_too_large": "Tệp quá lớn. Tối đa {maxMb} MB.",
+        "invalid_file_type": "Định dạng tệp không được hỗ trợ. Cho phép: PDF, DOC, DOCX.",
+        "invalid_resume_file_type": "Định dạng tệp CV không được hỗ trợ. Cho phép: PDF, DOC, DOCX.",
+        "already_applied": "Bạn đã ứng tuyển vào vị trí này.",
+        "document_limit_reached": "Đã đạt giới hạn tài liệu. Tối đa {max} tài liệu.",
+        "resume_upload_failed": "Chúng tôi không tải lên được CV của bạn. Vui lòng thử lại.",
+        "rate_limited": "Đã gửi quá nhiều hồ sơ ứng tuyển. Vui lòng thử lại sau.",
+        "invalid_ranking": "Vui lòng xếp hạng mỗi mục đúng một lần cho “{question}”."
+      },
+      "unsavedWarning": "Bạn chưa hoàn tất hồ sơ ứng tuyển. Nếu rời khỏi trang này, các câu trả lời của bạn sẽ bị mất.",
+      "draft": {
+        "saveForLater": "Lưu và tiếp tục sau",
+        "saveNow": "Lưu ngay",
+        "saving": "Đang lưu…",
+        "savedAt": "Đã lưu bản nháp lúc {time}. Thay đổi được tự động lưu.",
+        "saveError": "Chưa lưu được. Chúng tôi sẽ thử lại khi bạn tiếp tục nhập.",
+        "saveFailed": "Không thể lưu đơn. Vui lòng thử lại.",
+        "emailNeeded": "Nhập email để chúng tôi gửi liên kết quay lại đơn của bạn.",
+        "noticeCreated": "Đã lưu. Chúng tôi đã gửi liên kết tới {email} để bạn tiếp tục trên bất kỳ thiết bị nào. Từ giờ thay đổi của bạn, kể cả tệp đính kèm, được tự động lưu. Không có gì được gửi cho đến khi bạn nộp.",
+        "noticeEmailed": "Đã có một đơn được lưu cho {email}. Chúng tôi đã gửi liên kết cho bạn.",
+        "noticeRestored": "Chào mừng trở lại. Đơn đã lưu của bạn đã được tải và thay đổi được tự động lưu.",
+        "noticeExpired": "Liên kết đã hết hạn. Nhập email và chọn “Lưu và tiếp tục sau” để nhận liên kết mới.",
+        "noticeClosed": "Không còn nhận đơn, nên bản nháp của bạn không thể nộp được nữa.",
+        "fileKept": "Đã lưu cùng bản nháp",
+        "uploadFailed": "Không thể lưu tệp này cùng bản nháp. Tệp vẫn được gửi khi bạn nộp.",
+        "noticeGone": "Bạn đã nộp đơn này, hoặc bản nháp đã bị xóa. Hãy xem email xác nhận để có liên kết xem hoặc cập nhật đơn."
+      }
+    },
+    "confirmation": {
+      "metaTitle": "Đã gửi hồ sơ ứng tuyển",
+      "title": "Đã nhận hồ sơ ứng tuyển",
+      "thanksWithTitle": "Cảm ơn bạn đã ứng tuyển vị trí {title}. Đội ngũ tuyển dụng hiện đã nhận được thông tin của bạn.",
+      "thanksPlain": "Cảm ơn bạn đã ứng tuyển. Đội ngũ tuyển dụng hiện đã nhận được thông tin của bạn.",
+      "received": "Đã gửi thành công",
+      "backToCareerPage": "Quay lại trang tuyển dụng của {name}",
+      "browseMore": "Xem thêm vị trí khác",
+      "backHome": "Về trang chủ"
+    },
+    "form": {
+      "cardTitle": "Hồ sơ ứng tuyển của bạn",
+      "requiredHint": "Các trường có đánh dấu {mark} là bắt buộc.",
+      "firstName": "Tên",
+      "firstNamePlaceholder": "Lan",
+      "lastName": "Họ",
+      "lastNamePlaceholder": "Nguyễn",
+      "email": "Email",
+      "emailPlaceholder": "ban{'@'}vidu.com",
+      "phone": "Số điện thoại",
+      "optional": "(không bắt buộc)",
+      "phonePlaceholder": "+84 912 345 678",
+      "resume": "Sơ yếu lý lịch / CV",
+      "resumeHelp": "PDF, DOC hoặc DOCX — tối đa {max} MB",
+      "change": "Thay đổi",
+      "chooseFile": "Chọn tệp",
+      "coverLetter": "Thư xin việc",
+      "coverLetterPlaceholder": "Hãy cho chúng tôi biết vì sao bạn quan tâm đến vị trí này…",
+      "coverLetterMax": "Tối đa 10.000 ký tự.",
+      "additionalQuestions": "Câu hỏi bổ sung",
+      "submit": "Gửi hồ sơ ứng tuyển",
+      "submitting": "Đang gửi…",
+      "confidential": "Thông tin của bạn được bảo mật.",
+      "conditionalHint": "Hiển thị khi “{question}” khớp"
+    },
+    "question": {
+      "selectOption": "Chọn một tùy chọn…",
+      "yes": "Có",
+      "chooseFileHint": "Chọn tệp (PDF, DOC, DOCX — tối đa {max} MB)",
+      "urlPlaceholder": "https://…",
+      "charactersLeft": "Còn {count} ký tự | Còn {count} ký tự | Còn {count} ký tự",
+      "rankingHint": "Sắp xếp các mục theo thứ tự, mục quan trọng nhất ở trên cùng. Kéo thả hoặc dùng nút mũi tên.",
+      "rankingListLabel": "Thứ tự của bạn",
+      "rankingPosition": "Vị trí {position} trên {total}:",
+      "rankingMoveUp": "Chuyển “{item}” lên",
+      "rankingMoveDown": "Chuyển “{item}” xuống",
+      "rankingDrag": "Kéo để sắp xếp lại",
+      "rankingKeepOrder": "Dùng thứ tự này",
+      "rankingDone": "Đã lưu thứ tự này",
+      "rankingClear": "Xóa xếp hạng",
+      "rankingMoved": "“{item}” đã chuyển đến vị trí {position} trên {total}",
+      "rankingConfirmed": "Đã đặt thứ tự như hiển thị",
+      "rankingCleared": "Đã xóa xếp hạng"
+    },
+    "manage": {
+      "withdrawTitle": "Rút đơn của bạn",
+      "withdrawBody": "{organization} sẽ ngừng xem xét đơn. Không thể hoàn tác; để tham gia lại bạn cần nộp đơn mới.",
+      "withdrawButton": "Rút đơn",
+      "withdrawReason": "Bạn có muốn nhắn gì không?",
+      "withdrawConfirm": "Có, rút đơn của tôi",
+      "withdrawCancel": "Giữ lại",
+      "withdrawFailed": "Không thể rút đơn. Vui lòng thử lại.",
+      "withdrawnOn": "Bạn đã rút đơn này vào {date}."
+    }
+  },
+  "dashboard": {
+    "questionForm": {
+      "conditionLabel": "Hiển thị câu hỏi này",
+      "conditionAlways": "Luôn luôn",
+      "conditionWhen": "Chỉ khi “{question}” được trả lời là…",
+      "conditionAnswerIs": "…một trong các câu trả lời sau:",
+      "conditionTicked": "Đã chọn",
+      "conditionUnticked": "Chưa chọn",
+      "errConditionValue": "Chọn ít nhất một câu trả lời để hiển thị câu hỏi này.",
+      "rankingItems": "Các mục cần xếp hạng",
+      "rankingItemsHelp": "Ứng viên sắp xếp mọi mục theo thứ tự, từ quan trọng nhất đến ít quan trọng nhất.",
+      "phRankingItem": "Mục {n}",
+      "addRankingItem": "Thêm mục",
+      "removeOption": "Xóa mục {n}",
+      "errRankingMin": "Thêm ít nhất {min} mục để xếp hạng.",
+      "errRankingMax": "Một câu hỏi xếp hạng có tối đa {max} mục."
+    },
+    "applicationBuilder": {
+      "conditional": "Có điều kiện"
+    },
+    "applications": {
+      "detail": {
+        "withdrawnByApplicant": "Người nộp đã rút"
+      }
+    },
+    "questionTypes": {
+      "ranking": "Xếp hạng ưu tiên"
+    },
+    "revisions": {
+      "before": "Trước",
+      "after": "Sau"
+    }
+  },
+  "uploadLimit": {
+    "settings": {
+      "title": "Kích thước tệp của ứng viên",
+      "description": "Tệp lớn nhất ứng viên có thể đính kèm (CV và câu hỏi tệp).",
+      "label": "Kích thước tệp tối đa",
+      "help": "Từ {min} đến {max} MB. Mặc định: {default} MB.",
+      "freeHelp": "Gói miễn phí cho phép tối đa {default} MB. Nâng cấp để đặt tối đa 100 MB.",
+      "invalid": "Nhập một số nguyên từ {min} đến {max}.",
+      "save": "Lưu",
+      "saved": "Đã lưu",
+      "saveError": "Không thể lưu cài đặt. Vui lòng thử lại."
+    }
+  }
+}

@@ -1,0 +1,775 @@
+#!/bin/sh
+# shellcheck shell=sh
+#
+# reqcorectl — operations tool for a self-hosted Reqcore instance.
+#
+# POSIX sh on purpose. This runs on whatever the customer's ops team actually
+# has: an Alpine jump host, a hardened RHEL box with /bin/sh -> dash, a
+# minimal Debian VM. Requires only `docker`, `openssl` and a POSIX shell.
+# `curl` is used when present and worked around when it is not.
+#
+# The point of shipping this as a program rather than documenting the steps:
+# CI runs these exact subcommands before a release ships, so the procedure a
+# customer follows is the procedure that was tested. A runbook in a document
+# decays silently between releases; this cannot.
+#
+# Currently implemented: doctor, backup, restore, status, logs.
+# install / update / rollback are deliberately not here yet — those installs
+# are attended, and shipping half a rollback is worse than shipping none.
+
+set -eu
+
+VERSION="0.1.0"
+
+# ─── Configuration ──────────────────────────────────────────────────────────
+
+# Resolved relative to this script so it works from any working directory.
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+COMPOSE_FILE="${REQCORE_COMPOSE_FILE:-$SCRIPT_DIR/docker-compose.production.yml}"
+ENV_FILE="${REQCORE_ENV_FILE:-$SCRIPT_DIR/.env}"
+BACKUP_DIR="${REQCORE_BACKUP_DIR:-$SCRIPT_DIR/backups}"
+APP_URL="${REQCORE_APP_URL:-http://localhost:3000}"
+
+# Service names as defined in the compose file.
+APP_SERVICE="app"
+DB_SERVICE="db"
+STORAGE_SERVICE="minio"
+
+# Log lines to include in a doctor bundle. Enough to see a boot sequence and a
+# recent failure; small enough to email.
+LOG_TAIL="${REQCORE_LOG_TAIL:-2000}"
+
+# ─── Output helpers ─────────────────────────────────────────────────────────
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    C_RESET=$(printf '\033[0m'); C_RED=$(printf '\033[31m')
+    C_GREEN=$(printf '\033[32m'); C_YELLOW=$(printf '\033[33m')
+    C_DIM=$(printf '\033[2m'); C_BOLD=$(printf '\033[1m')
+else
+    C_RESET=''; C_RED=''; C_GREEN=''; C_YELLOW=''; C_DIM=''; C_BOLD=''
+fi
+
+info()  { printf '%s\n' "$*"; }
+step()  { printf '%s==>%s %s\n' "$C_BOLD" "$C_RESET" "$*"; }
+ok()    { printf '%s  ok%s  %s\n' "$C_GREEN" "$C_RESET" "$*"; }
+warn()  { printf '%swarn%s  %s\n' "$C_YELLOW" "$C_RESET" "$*" >&2; }
+fail()  { printf '%sfail%s  %s\n' "$C_RED" "$C_RESET" "$*" >&2; }
+dim()   { printf '%s%s%s\n' "$C_DIM" "$*" "$C_RESET"; }
+
+die() { fail "$*"; exit 1; }
+
+# ─── Preconditions ──────────────────────────────────────────────────────────
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+require_docker() {
+    have docker || die "docker is not installed or not on PATH."
+    docker info >/dev/null 2>&1 || die \
+"cannot talk to the Docker daemon. Start Docker, or add your user to the
+      'docker' group (then log out and back in)."
+}
+
+require_compose_file() {
+    [ -f "$COMPOSE_FILE" ] || die \
+"compose file not found: $COMPOSE_FILE
+      Run reqcorectl from your Reqcore directory, or set REQCORE_COMPOSE_FILE."
+}
+
+# `docker compose` (v2 plugin) with a fallback to the legacy `docker-compose`
+# binary, which is still what ships on a lot of long-lived hosts.
+dc() {
+    if docker compose version >/dev/null 2>&1; then
+        docker compose -f "$COMPOSE_FILE" "$@"
+    elif have docker-compose; then
+        docker-compose -f "$COMPOSE_FILE" "$@"
+    else
+        die "neither 'docker compose' nor 'docker-compose' is available."
+    fi
+}
+
+# Read one key from .env without sourcing the file. Sourcing would execute
+# whatever is in there and would also clobber the caller's environment.
+env_value() {
+    [ -f "$ENV_FILE" ] || return 0
+    sed -n "s/^[[:space:]]*$1=//p" "$ENV_FILE" | tail -n 1 | sed 's/^"//; s/"$//'
+}
+
+# ─── HTTP ───────────────────────────────────────────────────────────────────
+
+# GET a URL, printing the body on stdout. Exit status reflects only whether a
+# response was obtained; the caller inspects the body or uses http_status.
+# Uses curl when available, wget otherwise, and falls back to the app
+# container's own node runtime — which is always present, by definition.
+http_get() {
+    _url="$1"
+    if have curl; then
+        curl -fsS --max-time 15 "$_url" 2>/dev/null
+    elif have wget; then
+        wget -qO- --timeout=15 "$_url" 2>/dev/null
+    else
+        dc exec -T "$APP_SERVICE" node -e \
+            "fetch(process.argv[1]).then(r=>r.text()).then(t=>{process.stdout.write(t)}).catch(()=>process.exit(1))" \
+            "$_url" 2>/dev/null
+    fi
+}
+
+http_status() {
+    _url="$1"
+    if have curl; then
+        curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$_url" 2>/dev/null || echo "000"
+    elif have wget; then
+        if wget -qO- --timeout=15 "$_url" >/dev/null 2>&1; then echo "200"; else echo "000"; fi
+    else
+        dc exec -T "$APP_SERVICE" node -e \
+            "fetch(process.argv[1]).then(r=>console.log(r.status)).catch(()=>console.log('000'))" \
+            "$_url" 2>/dev/null || echo "000"
+    fi
+}
+
+# ─── Database connection details ────────────────────────────────────────────
+#
+# Taken from the compose environment rather than parsed out of DATABASE_URL:
+# the app container's DATABASE_URL points at the Docker-internal hostname
+# ("db"), which is not resolvable from the host, while DB_USER/DB_NAME in .env
+# are exactly what the postgres container was initialised with.
+db_user() { v=$(env_value DB_USER); printf '%s' "${v:-reqcore}"; }
+db_name() { v=$(env_value DB_NAME); printf '%s' "${v:-reqcore}"; }
+
+# ─── doctor ─────────────────────────────────────────────────────────────────
+#
+# One command, one file, one email. This is the difference between diagnosing a
+# customer's instance in an hour and spending a week asking them to run things
+# and paste output. As a one-person vendor that turnaround IS the support
+# offering, so the bundle has to be complete enough that a second round trip is
+# rarely needed — and redacted enough that the customer's security team is
+# willing to let it leave the building.
+#
+# Redaction rule: env vars are reported as KEY NAMES ONLY, never values. There
+# is no allowlist of "safe" values, because every such allowlist eventually
+# grows an entry that turns out to carry a secret. Names alone answer the
+# question that actually matters ("is OIDC_CLIENT_SECRET set?") without
+# carrying the secret.
+
+cmd_doctor() {
+    require_docker
+    require_compose_file
+
+    _stamp=$(date -u +"%Y%m%dT%H%M%SZ")
+    _name="reqcore-doctor-$_stamp"
+    _work="${TMPDIR:-/tmp}/$_name"
+    _out="$SCRIPT_DIR/$_name.tar.gz"
+
+    mkdir -p "$_work"
+    # Support bundles describe a customer's production topology. Even redacted,
+    # they should not be world-readable on a shared host.
+    chmod 700 "$_work"
+
+    step "Collecting diagnostics"
+
+    # ── Host and tool versions ──
+    {
+        echo "reqcorectl:   $VERSION"
+        echo "collected:    $_stamp"
+        echo "host os:      $(uname -srm 2>/dev/null || echo unknown)"
+        echo "shell:        ${SHELL:-unknown}"
+        echo "docker:       $(docker --version 2>/dev/null || echo unavailable)"
+        echo "compose:      $(docker compose version 2>/dev/null || docker-compose --version 2>/dev/null || echo unavailable)"
+        echo "compose file: $COMPOSE_FILE"
+        echo "app url:      $APP_URL"
+        echo "pinned tag:   $(v=$(env_value REQCORE_VERSION); echo "${v:-<unset>}")"
+    } > "$_work/00-environment.txt" 2>&1
+    ok "environment"
+
+    # ── Readiness ──
+    # The single most useful artefact in the bundle: it says which subsystem is
+    # broken before anyone reads a log line.
+    {
+        echo "GET $APP_URL/api/ready"
+        echo "http status: $(http_status "$APP_URL/api/ready")"
+        echo
+        http_get "$APP_URL/api/ready" || echo "(no response)"
+        echo
+        echo "GET $APP_URL/api/health"
+        echo "http status: $(http_status "$APP_URL/api/health")"
+        echo
+        http_get "$APP_URL/api/health" || echo "(no response)"
+        echo
+    } > "$_work/01-readiness.txt" 2>&1
+    ok "readiness"
+
+    # ── Container states ──
+    {
+        echo "── compose ps ──"
+        dc ps 2>&1 || true
+        echo
+        echo "── restart counts and exit codes ──"
+        # A container that is "up" but has restarted 40 times is a completely
+        # different problem from one that is simply down, and `ps` hides it.
+        for _svc in "$APP_SERVICE" "$DB_SERVICE" "$STORAGE_SERVICE"; do
+            _cid=$(dc ps -q "$_svc" 2>/dev/null || true)
+            [ -n "$_cid" ] || { echo "$_svc: not running"; continue; }
+            docker inspect "$_cid" --format \
+              "$_svc: status={{.State.Status}} restarts={{.RestartCount}} exit={{.State.ExitCode}} oomkilled={{.State.OOMKilled}} started={{.State.StartedAt}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}" 2>&1
+        done
+        echo
+        echo "── image digests ──"
+        # Pins the report to an exact build. "It broke after the upgrade" is
+        # unactionable; a digest is not.
+        for _svc in "$APP_SERVICE" "$DB_SERVICE" "$STORAGE_SERVICE"; do
+            _cid=$(dc ps -q "$_svc" 2>/dev/null || true)
+            [ -n "$_cid" ] || continue
+            docker inspect "$_cid" --format "$_svc: {{.Config.Image}} {{.Image}}" 2>&1
+        done
+    } > "$_work/02-containers.txt" 2>&1
+    ok "container states"
+
+    # ── Egress posture ──
+    # The artefact that answers a vendor security review. OFFLINE_MODE is a
+    # claim; this is the claim read back off the customer's own instance,
+    # alongside what the host's own tooling says about established
+    # connections. A flag they cannot verify is worth nothing to them.
+    {
+        echo "── configured posture ──"
+        echo "The computed posture (including which integrations were"
+        echo "suppressed) is on /api/updates/system, which requires an"
+        echo "authenticated session and so is not collected here. What is"
+        echo "collected is the configuration itself plus the observed"
+        echo "connections below — config and behaviour, which together are"
+        echo "stronger evidence than either alone."
+        echo
+        echo "OFFLINE_MODE in $ENV_FILE: $(v=$(env_value OFFLINE_MODE); echo "${v:-<unset, defaults to false>}")"
+        echo "LOG_FORMAT:                $(v=$(env_value LOG_FORMAT); echo "${v:-<unset, defaults to pretty>}")"
+        echo "LEGAL_ACCEPTANCE_REQUIRED: $(v=$(env_value LEGAL_ACCEPTANCE_REQUIRED); echo "${v:-<unset, defaults to true>}")"
+        echo
+        echo "── established outbound connections from the app container ──"
+        # Best-effort: the runtime image is minimal and may have neither ss
+        # nor netstat. Absence of output here is not evidence of no egress —
+        # the customer's firewall logs are the authoritative check, and that
+        # is the right place for it to be.
+        dc exec -T "$APP_SERVICE" sh -c \
+            "ss -tunp 2>/dev/null || netstat -tunp 2>/dev/null || echo '(no ss/netstat in the runtime image)'" 2>&1 \
+            || echo "(app container not reachable)"
+    } > "$_work/01b-egress.txt" 2>&1
+    ok "egress posture"
+
+    # ── Environment KEY NAMES ONLY ──
+    {
+        echo "Configuration keys present in $ENV_FILE."
+        echo "Values are deliberately omitted — key names answer 'is it"
+        echo "configured?' without moving a single secret off the host."
+        echo
+        if [ -f "$ENV_FILE" ]; then
+            sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' "$ENV_FILE" \
+                | sort -u
+        else
+            echo "(no .env file at $ENV_FILE)"
+        fi
+        echo
+        echo "── keys visible inside the app container ──"
+        # Catches config injected by other means (compose environment:,
+        # orchestrator secrets) that .env does not mention.
+        dc exec -T "$APP_SERVICE" env 2>/dev/null | sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' | sort -u \
+            || echo "(app container not reachable)"
+    } > "$_work/03-config-keys.txt" 2>&1
+    ok "config keys (names only)"
+
+    # ── Migration ledger ──
+    {
+        echo "── applied migrations (Drizzle ledger) ──"
+        dc exec -T "$DB_SERVICE" psql -U "$(db_user)" -d "$(db_name)" \
+            -c "SELECT id, hash, to_timestamp(created_at/1000) AS applied_at FROM drizzle.__drizzle_migrations ORDER BY created_at;" 2>&1 \
+            || echo "(could not read the migration ledger)"
+        echo
+        echo "── ledger count ──"
+        dc exec -T "$DB_SERVICE" psql -U "$(db_user)" -d "$(db_name)" -t \
+            -c "SELECT count(*) FROM drizzle.__drizzle_migrations;" 2>&1 || true
+        echo
+        echo "── migrations bundled in the running image ──"
+        dc exec -T "$APP_SERVICE" sh -c 'ls -1 ./server/database/migrations/*.sql 2>/dev/null | wc -l' 2>&1 || true
+        echo
+        echo "── table inventory ──"
+        dc exec -T "$DB_SERVICE" psql -U "$(db_user)" -d "$(db_name)" \
+            -c "\\dt public.*" 2>&1 || true
+    } > "$_work/04-migrations.txt" 2>&1
+    ok "migration ledger"
+
+    # ── Disk and volumes ──
+    {
+        echo "── host disk ──"
+        df -h 2>&1 || true
+        echo
+        echo "── inodes ──"
+        # A full inode table presents as random write failures with plenty of
+        # free space showing, and is invisible in `df -h`.
+        df -i 2>&1 || true
+        echo
+        echo "── docker volumes ──"
+        docker volume ls 2>&1 || true
+        echo
+        echo "── docker disk usage ──"
+        docker system df 2>&1 || true
+    } > "$_work/05-disk.txt" 2>&1
+    ok "disk and volumes"
+
+    # ── Logs ──
+    for _svc in "$APP_SERVICE" "$DB_SERVICE" "$STORAGE_SERVICE"; do
+        dc logs --no-color --tail "$LOG_TAIL" "$_svc" > "$_work/06-logs-$_svc.txt" 2>&1 || true
+    done
+    ok "logs (last $LOG_TAIL lines per service)"
+
+    # ── Secret-leak self-check ──
+    # Belt and braces. The collection steps above are written not to emit
+    # values, but a bundle that leaks a customer's BETTER_AUTH_SECRET into my
+    # inbox is a security incident for them, so the tool verifies its own
+    # output before handing over the archive rather than trusting that every
+    # future collector stays careful. Phase 6 asserts this in CI too.
+    _leaked=""
+    if [ -f "$ENV_FILE" ]; then
+        for _key in BETTER_AUTH_SECRET DB_PASSWORD STORAGE_PASSWORD S3_SECRET_KEY \
+                    RESEND_API_KEY RESEND_RECEIVING_API_KEY RESEND_WEBHOOK_SECRET \
+                    SMTP_PASS OIDC_CLIENT_SECRET OPENROUTER_API_KEY \
+                    STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET GITHUB_FEEDBACK_TOKEN \
+                    LICENSE_KEY ENCRYPTION_KEY; do
+            _val=$(env_value "$_key")
+            # Skip empty and trivially short values: a 2-character value would
+            # match everywhere and say nothing.
+            [ -n "$_val" ] || continue
+            [ "${#_val}" -ge 8 ] || continue
+            if grep -rqF -- "$_val" "$_work" 2>/dev/null; then
+                _leaked="$_leaked $_key"
+            fi
+        done
+    fi
+
+    if [ -n "$_leaked" ]; then
+        # Scrub rather than ship. Losing a log line beats leaking a secret.
+        for _key in $_leaked; do
+            _val=$(env_value "$_key")
+            find "$_work" -type f -exec sh -c \
+                'f="$1"; v="$2"; k="$3"; tmp="$f.scrub";
+                 sed "s|$v|[REDACTED:$k]|g" "$f" > "$tmp" && mv "$tmp" "$f"' \
+                sh {} "$_val" "$_key" \;
+        done
+        warn "secret values found in collected output and scrubbed:$_leaked"
+        printf 'Scrubbed secret values for:%s\n' "$_leaked" > "$_work/99-redactions.txt"
+    else
+        ok "secret self-check: no known secret values present"
+    fi
+
+    # ── Archive ──
+    tar -czf "$_out" -C "$(dirname "$_work")" "$_name"
+    chmod 600 "$_out"
+    rm -rf "$_work"
+
+    info ""
+    step "Support bundle ready"
+    info "  $_out"
+    info "  $(du -h "$_out" 2>/dev/null | cut -f1) — env values excluded, key names only"
+    info ""
+    info "Email this file to support@reqcore.com. It replaces the description of"
+    info "the symptom: it already contains the readiness report, the migration"
+    info "ledger, the exact image digests and the logs."
+}
+
+# ─── backup ─────────────────────────────────────────────────────────────────
+#
+# The one failure that cannot be apologised for. Everything else in an on-prem
+# deployment is recoverable with enough time on a call; a lost candidate
+# database is not, and it is the customer's regulatory problem as much as ours.
+#
+# One archive, three parts, one checksum: the database, object storage, and
+# .env. Splitting them is how restores fail — a dump whose S3 objects are gone
+# leaves candidate records pointing at documents that no longer exist, and a
+# dump without .env is undecryptable if any field-level encryption key was
+# generated at install time.
+
+cmd_backup() {
+    require_docker
+    require_compose_file
+
+    _stamp=$(date -u +"%Y%m%dT%H%M%SZ")
+    _name="reqcore-backup-$_stamp"
+    _work="${TMPDIR:-/tmp}/$_name"
+
+    mkdir -p "$BACKUP_DIR" || die "cannot create $BACKUP_DIR"
+    mkdir -p "$_work"
+    chmod 700 "$_work" "$BACKUP_DIR"
+
+    # Clean up a partial archive if we die halfway. A truncated backup that
+    # looks like a backup is worse than no backup.
+    trap 'rm -rf "$_work"' EXIT INT TERM
+
+    step "Backing up Reqcore"
+
+    # ── 1. Database ──
+    # Same invocation as server/api/updates/backup.post.ts: --no-owner
+    # --no-acl, so the dump restores into a database whose role names differ
+    # from the source. On a customer's box they usually do.
+    info "  database..."
+    if ! dc exec -T "$DB_SERVICE" pg_dump \
+            -U "$(db_user)" -d "$(db_name)" --no-owner --no-acl \
+            > "$_work/database.sql" 2>"$_work/.pg_dump.err"; then
+        fail "pg_dump failed:"
+        cat "$_work/.pg_dump.err" >&2
+        exit 1
+    fi
+    rm -f "$_work/.pg_dump.err"
+    # A pg_dump that exits 0 but wrote nothing is a real failure mode (wrong
+    # database name, empty result). Refuse to call that a backup.
+    [ -s "$_work/database.sql" ] || die "pg_dump produced an empty file — refusing to record this as a backup."
+    ok "database ($(du -h "$_work/database.sql" | cut -f1))"
+
+    # ── 2. Object storage ──
+    #
+    # Candidate CVs and generated documents. Mirrored with `mc` *inside* the
+    # MinIO container — which already has mc and the credentials — then pulled
+    # out with `docker cp`.
+    #
+    # Not piped as a tar stream out of the container, which is the obvious
+    # approach: the MinIO image has mc but no tar, so that pipeline
+    # fails, and because the failure is indistinguishable from "there is no
+    # minio service here" it silently reports a local stack as external S3 and
+    # writes a backup with no documents in it. `docker cp` needs nothing
+    # installed in the container at all.
+    info "  object storage..."
+    _bucket=$(env_value S3_BUCKET); _bucket="${_bucket:-reqcore}"
+    _storage_cid=$(dc ps -q "$STORAGE_SERVICE" 2>/dev/null || true)
+
+    if [ -z "$_storage_cid" ]; then
+        # External S3 (AWS, Wasabi, the customer's own MinIO cluster) is a
+        # supported topology, and there the customer's bucket versioning is the
+        # right backup. Say so plainly rather than writing a zero-byte file and
+        # calling it success.
+        warn "no '$STORAGE_SERVICE' service in this stack — object storage is external."
+        warn "       Back that bucket up separately: a database restore without its"
+        warn "       documents is only a partial restore."
+        {
+            echo "Object storage was NOT included in this archive."
+            echo "No '$STORAGE_SERVICE' service is part of this compose stack, so S3_BUCKET=$_bucket"
+            echo "lives in external object storage and must be backed up by its own means."
+        } > "$_work/storage.SKIPPED.txt"
+    elif dc exec -T "$STORAGE_SERVICE" sh -c \
+            "rm -rf /tmp/bk && mkdir -p /tmp/bk \
+             && mc alias set bk http://127.0.0.1:9000 \"\$MINIO_ROOT_USER\" \"\$MINIO_ROOT_PASSWORD\" >/dev/null \
+             && mc mirror --overwrite --quiet bk/$_bucket /tmp/bk >/dev/null" \
+            >/dev/null 2>"$_work/.mc.err"; then
+        mkdir -p "$_work/storage"
+        if docker cp -q "$_storage_cid:/tmp/bk/." "$_work/storage" 2>/dev/null \
+           || docker cp "$_storage_cid:/tmp/bk/." "$_work/storage" >/dev/null 2>&1; then
+            dc exec -T "$STORAGE_SERVICE" rm -rf /tmp/bk >/dev/null 2>&1 || true
+            rm -f "$_work/.mc.err"
+            _objects=$(find "$_work/storage" -type f | wc -l | tr -d ' ')
+            ok "object storage ($_objects objects, $(du -sh "$_work/storage" | cut -f1))"
+        else
+            die "could not copy mirrored objects out of the $STORAGE_SERVICE container."
+        fi
+    else
+        # A present-but-broken MinIO is a hard failure, never a warning. Writing
+        # a "backup" that is missing every candidate document is the one outcome
+        # that must not happen quietly.
+        fail "mirroring the '$_bucket' bucket failed:"
+        sed 's/^/       /' "$_work/.mc.err" >&2
+        die "refusing to write a backup with no object storage in it."
+    fi
+
+    # ── 3. Configuration ──
+    if [ -f "$ENV_FILE" ]; then
+        cp "$ENV_FILE" "$_work/env"
+        ok "configuration (.env)"
+    else
+        warn "no .env at $ENV_FILE — archive will not be self-sufficient"
+    fi
+
+    # ── 4. Manifest ──
+    {
+        echo "reqcorectl:     $VERSION"
+        echo "created:        $_stamp"
+        echo "app version:    $(v=$(env_value REQCORE_VERSION); echo "${v:-unknown}")"
+        echo "database:       $(db_name)"
+        echo "bucket:         $_bucket"
+        echo "host:           $(uname -srm 2>/dev/null || echo unknown)"
+        echo "migrations:     $(dc exec -T "$DB_SERVICE" psql -U "$(db_user)" -d "$(db_name)" -t -A \
+                                  -c 'SELECT count(*) FROM drizzle.__drizzle_migrations;' 2>/dev/null || echo unknown)"
+    } > "$_work/manifest.txt"
+
+    # ── 5. Checksums, then archive ──
+    # Checksums cover the members, so a corrupted restore is detected member by
+    # member rather than as one opaque "archive is bad".
+    ( cd "$_work" && find . -type f ! -name checksums.sha256 -exec sha256sum {} + \
+        | sort -k2 > checksums.sha256 )
+
+    _out="$BACKUP_DIR/$_name.tar.gz"
+    tar -czf "$_out" -C "$(dirname "$_work")" "$_name"
+    chmod 600 "$_out"
+    sha256sum "$_out" > "$_out.sha256"
+
+    trap - EXIT INT TERM
+    rm -rf "$_work"
+
+    info ""
+    step "Backup complete"
+    info "  $_out"
+    info "  $(du -h "$_out" | cut -f1)"
+    info ""
+    dim "  A backup you have never restored is not a backup. Verify this one:"
+    dim "    ./reqcorectl restore $_out    (on a throwaway host, not this one)"
+    info ""
+    info "This archive contains every organisation's candidate data and your"
+    info "secrets. Treat it as a personal-data store: encrypt it at rest, keep it"
+    info "inside your retention policy, and do not leave it on this host alone."
+}
+
+# ─── restore ────────────────────────────────────────────────────────────────
+
+cmd_restore() {
+    _archive="${1:-}"
+    [ -n "$_archive" ] || die "usage: reqcorectl restore <archive.tar.gz>"
+    [ -f "$_archive" ] || die "no such archive: $_archive"
+
+    require_docker
+    require_compose_file
+
+    _archive=$(CDPATH='' cd -- "$(dirname -- "$_archive")" && pwd)/$(basename -- "$_archive")
+
+    step "Restoring from $_archive"
+
+    # ── Verify before touching anything ──
+    if [ -f "$_archive.sha256" ]; then
+        info "  verifying archive checksum..."
+        ( cd "$(dirname "$_archive")" && sha256sum -c "$(basename "$_archive").sha256" >/dev/null ) \
+            || die "archive checksum does not match $_archive.sha256 — refusing to restore a corrupt backup."
+        ok "archive checksum"
+    else
+        warn "no $_archive.sha256 alongside the archive; cannot verify integrity"
+    fi
+
+    _work="${TMPDIR:-/tmp}/reqcore-restore-$$"
+    mkdir -p "$_work"; chmod 700 "$_work"
+    trap 'rm -rf "$_work"' EXIT INT TERM
+
+    tar -xzf "$_archive" -C "$_work" || die "could not extract $_archive"
+    _root=$(find "$_work" -mindepth 1 -maxdepth 1 -type d | head -n 1)
+    [ -n "$_root" ] || die "archive has an unexpected layout"
+
+    [ -f "$_root/database.sql" ] || die "archive contains no database.sql"
+
+    if [ -f "$_root/checksums.sha256" ]; then
+        info "  verifying archive members..."
+        ( cd "$_root" && sha256sum -c checksums.sha256 >/dev/null ) \
+            || die "a file inside the archive does not match its recorded checksum."
+        ok "member checksums"
+    fi
+
+    if [ -f "$_root/manifest.txt" ]; then
+        info ""
+        dim "  ── backup manifest ──"
+        sed 's/^/  /' "$_root/manifest.txt"
+        info ""
+    fi
+
+    # ── Confirm ──
+    # Restore is destructive and irreversible in the direction that matters:
+    # everything written since the backup is gone. Require typed confirmation
+    # unless explicitly automated (Phase 6's drill sets REQCORE_ASSUME_YES).
+    if [ "${REQCORE_ASSUME_YES:-}" != "1" ]; then
+        warn "This DROPS the current '$(db_name)' database and replaces it with the"
+        warn "       archive's contents. Everything written since the backup was taken"
+        warn "       will be lost, including any candidate erasure performed since."
+        printf 'Type RESTORE to continue: '
+        read -r _confirm
+        [ "$_confirm" = "RESTORE" ] || die "aborted."
+    fi
+
+    # ── Stop the app, keep the data services ──
+    # The app must not be writing (or running its in-process cron) while the
+    # schema is being replaced. db and minio stay up because they are the
+    # restore targets.
+    step "Stopping the app"
+    dc stop "$APP_SERVICE" >/dev/null 2>&1 || true
+    ok "app stopped"
+
+    # ── Database ──
+    step "Restoring database"
+    _u=$(db_user); _d=$(db_name)
+    # Drop and recreate rather than restoring over the top: pg_dump output is
+    # not idempotent, and restoring into a populated schema produces a
+    # half-merged database that passes a readiness check while being wrong.
+    dc exec -T "$DB_SERVICE" psql -U "$_u" -d postgres \
+        -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$_d' AND pid <> pg_backend_pid();" \
+        >/dev/null 2>&1 || true
+    dc exec -T "$DB_SERVICE" psql -U "$_u" -d postgres -c "DROP DATABASE IF EXISTS \"$_d\";" >/dev/null \
+        || die "could not drop the existing database"
+    dc exec -T "$DB_SERVICE" psql -U "$_u" -d postgres -c "CREATE DATABASE \"$_d\" OWNER \"$_u\";" >/dev/null \
+        || die "could not recreate the database"
+
+    if ! dc exec -T "$DB_SERVICE" psql -U "$_u" -d "$_d" -v ON_ERROR_STOP=1 -q \
+            < "$_root/database.sql" > "$_work/.psql.log" 2>&1; then
+        fail "database restore failed:"
+        tail -n 40 "$_work/.psql.log" >&2
+        die "the database is now empty or partial. Re-run restore with a known-good archive."
+    fi
+    ok "database restored"
+
+    # ── Object storage ──
+    if [ -d "$_root/storage" ]; then
+        step "Restoring object storage"
+        _bucket=$(env_value S3_BUCKET); _bucket="${_bucket:-reqcore}"
+        _storage_cid=$(dc ps -q "$STORAGE_SERVICE" 2>/dev/null || true)
+        if [ -z "$_storage_cid" ]; then
+            warn "no '$STORAGE_SERVICE' service in this stack; skipping object restore."
+        elif docker cp "$_root/storage/." "$_storage_cid:/tmp/rs" >/dev/null 2>&1 \
+             && dc exec -T "$STORAGE_SERVICE" sh -c \
+                  "mc alias set rs http://127.0.0.1:9000 \"\$MINIO_ROOT_USER\" \"\$MINIO_ROOT_PASSWORD\" >/dev/null \
+                   && (mc mb -p rs/$_bucket >/dev/null 2>&1 || true) \
+                   && mc mirror --overwrite --quiet /tmp/rs rs/$_bucket >/dev/null \
+                   && rm -rf /tmp/rs" >/dev/null 2>&1; then
+            ok "object storage restored"
+        else
+            # Loud, because the failure is invisible from the UI until a
+            # recruiter opens a CV weeks later and gets a 404.
+            fail "object storage restore FAILED."
+            warn "       Candidate records will load but their documents will 404."
+            warn "       Re-run the restore or repopulate the '$_bucket' bucket before"
+            warn "       telling anyone the instance is back."
+        fi
+    elif [ -f "$_root/storage.SKIPPED.txt" ]; then
+        warn "this archive contains no object storage (external S3). Restore that"
+        warn "       bucket separately or documents will be missing."
+    fi
+
+    # ── Config ──
+    # Never overwritten silently: the .env on this host may legitimately differ
+    # (different hostname, different secrets) and clobbering it can lock the
+    # customer out of their own instance.
+    if [ -f "$_root/env" ]; then
+        cp "$_root/env" "$SCRIPT_DIR/.env.from-backup"
+        chmod 600 "$SCRIPT_DIR/.env.from-backup"
+        info ""
+        dim "  The archive's .env was written to .env.from-backup (not applied)."
+        dim "  Compare it with your current .env before replacing anything —"
+        dim "  BETTER_AUTH_SECRET and any encryption key must match the data you"
+        dim "  just restored, but BETTER_AUTH_URL usually must not."
+    fi
+
+    # ── Bring it back ──
+    step "Starting the app"
+    dc up -d "$APP_SERVICE" >/dev/null
+    wait_ready 180 || die \
+"the app did not become ready after the restore. Collect a bundle with
+      './reqcorectl doctor' and send it to support@reqcore.com."
+
+    trap - EXIT INT TERM
+    rm -rf "$_work"
+
+    info ""
+    step "Restore complete"
+    info ""
+    warn "Re-run your retention cleanup now. This archive predates any candidate"
+    warn "       erasure performed since it was taken, and restoring it brought those"
+    warn "       records back — leaving them in place is a GDPR Art. 17 problem."
+}
+
+# ─── status / logs ──────────────────────────────────────────────────────────
+
+wait_ready() {
+    _timeout="${1:-120}"
+    _elapsed=0
+    printf '  waiting for readiness'
+    while [ "$_elapsed" -lt "$_timeout" ]; do
+        if [ "$(http_status "$APP_URL/api/ready")" = "200" ]; then
+            printf '\n'; ok "ready"
+            return 0
+        fi
+        printf '.'
+        sleep 3
+        _elapsed=$((_elapsed + 3))
+    done
+    printf '\n'
+    fail "not ready after ${_timeout}s"
+    return 1
+}
+
+cmd_status() {
+    require_docker
+    require_compose_file
+
+    step "Reqcore status"
+    info "  pinned version: $(v=$(env_value REQCORE_VERSION); echo "${v:-<unset>}")"
+    info ""
+    dc ps
+    info ""
+    _code=$(http_status "$APP_URL/api/ready")
+    if [ "$_code" = "200" ]; then
+        ok "/api/ready → 200"
+    else
+        fail "/api/ready → $_code"
+    fi
+    http_get "$APP_URL/api/ready" 2>/dev/null | sed 's/^/  /' || true
+    info ""
+    [ "$_code" = "200" ] || dim "  Collect a support bundle: ./reqcorectl doctor"
+}
+
+cmd_logs() {
+    require_docker
+    require_compose_file
+    _svc="${1:-$APP_SERVICE}"
+    dc logs -f --tail 200 "$_svc"
+}
+
+# ─── Entry point ────────────────────────────────────────────────────────────
+
+usage() {
+    cat <<'USAGE'
+reqcorectl — operations tool for a self-hosted Reqcore instance
+
+Usage: ./reqcorectl <command> [args]
+
+  doctor              Collect a redacted support bundle (env KEY NAMES only)
+                      and write it to ./reqcore-doctor-<timestamp>.tar.gz.
+                      Email that file instead of describing the symptom.
+
+  backup              Checksummed archive of the database, object storage and
+                      .env, written to ./backups/. Take one before every
+                      upgrade.
+
+  restore <archive>   Restore from a backup archive. Verifies checksums first,
+                      then DROPS and replaces the current database.
+
+  status              Version pin, container states and the readiness report.
+  logs [service]      Follow logs for a service (default: app).
+
+  version             Print reqcorectl's version.
+  help                This message.
+
+Environment overrides:
+  REQCORE_COMPOSE_FILE   default ./docker-compose.production.yml
+  REQCORE_ENV_FILE       default ./.env
+  REQCORE_BACKUP_DIR     default ./backups
+  REQCORE_APP_URL        default http://localhost:3000
+  REQCORE_ASSUME_YES=1   skip the restore confirmation prompt (automation)
+
+Not implemented yet: install, update, rollback, verify, license.
+Installs and upgrades are attended today — run `backup` first, change
+REQCORE_VERSION in .env, then recreate the app container.
+USAGE
+}
+
+_cmd="${1:-help}"
+[ $# -gt 0 ] && shift
+
+case "$_cmd" in
+    doctor)   cmd_doctor "$@" ;;
+    backup)   cmd_backup "$@" ;;
+    restore)  cmd_restore "$@" ;;
+    status)   cmd_status "$@" ;;
+    logs)     cmd_logs "$@" ;;
+    version|--version|-v) info "reqcorectl $VERSION" ;;
+    help|--help|-h) usage ;;
+    install|update|rollback|verify|license)
+        die "'$_cmd' is not implemented yet. Run 'reqcorectl help' for what is." ;;
+    *)
+        fail "unknown command: $_cmd"
+        info ""
+        usage
+        exit 1 ;;
+esac

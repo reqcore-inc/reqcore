@@ -1,0 +1,1 @@
+ALTER TABLE "interview_booking_request" ADD COLUMN "min_notice_hours" integer DEFAULT 12 NOT NULL;

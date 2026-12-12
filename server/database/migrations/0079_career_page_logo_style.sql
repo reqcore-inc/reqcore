@@ -1,0 +1,1 @@
+ALTER TABLE "career_page" ADD COLUMN "logo_style" text DEFAULT 'mark-name' NOT NULL;

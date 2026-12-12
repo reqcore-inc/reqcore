@@ -1,0 +1,1 @@
+ALTER TABLE "org_settings" ADD COLUMN "ai_free_mode" boolean DEFAULT false NOT NULL;

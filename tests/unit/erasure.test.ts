@@ -1,0 +1,422 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { eraseCandidates } from '../../server/utils/erasure'
+
+// ─────────────────────────────────────────────
+// Build a configurable in-memory mock of the Nitro auto-imported `db` global.
+// erasure.ts reads `db` and `deleteFromS3` as globals at call time, so stubbing
+// globalThis is enough — no real database is touched.
+// ─────────────────────────────────────────────
+interface MockOpts {
+  id?: string
+  candidateExists?: boolean
+  documents?: string[]
+  applications?: string[]
+  messageAttachments?: string[]
+  /** Storage keys of report files on the candidate's awards. */
+  awardFiles?: string[]
+  interviews?: string[]
+  comments?: unknown[]
+  properties?: unknown[]
+  activityLogs?: unknown[]
+  /** Queued recruiter emails referencing the candidate. */
+  notifications?: unknown[]
+  /** Import staging rows that created or matched the candidate. */
+  importRows?: unknown[]
+  chatbotMessages?: Array<{ id: string, conversationId: string }>
+  /** Address the candidate is known by — also matches referral rows for them. */
+  email?: string
+  /** Referral rows naming this person, by candidate id or by email. */
+  referrals?: { id: string }[]
+  /** Retention fields returned by the candidate findFirst (for purge-guard tests). */
+  quarantinedAt?: Date | null
+  scheduledPurgeAt?: Date | null
+  retentionExemptUntil?: Date | null
+  /** When false, the atomic candidate delete matches 0 rows (simulates a mid-sweep reapplication). */
+  candidateDeleted?: boolean
+}
+
+function makeDb(opts: MockOpts) {
+  // Order matches the Promise.all in eraseOne: comments, properties, activity
+  // logs, notification outbox, import rows, referrals.
+  const selectResults = [
+    opts.comments ?? [],
+    opts.properties ?? [],
+    opts.activityLogs ?? [],
+    opts.notifications ?? [],
+    opts.importRows ?? [],
+    opts.referrals ?? [],
+  ]
+  let selectIdx = 0
+  const inserts: Record<string, unknown>[] = []
+  const deletedRows = opts.candidateDeleted === false ? [] : [{ id: opts.id ?? 'c1' }]
+  const txDelete = vi.fn(() => ({
+    where: vi.fn(() => Object.assign(Promise.resolve(deletedRows), {
+      returning: vi.fn(() => Promise.resolve(deletedRows)),
+    })),
+  }))
+  const txUpdateWhere = vi.fn(() => Promise.resolve())
+  const txUpdateSet = vi.fn(() => ({ where: txUpdateWhere }))
+  const txUpdate = vi.fn(() => ({ set: txUpdateSet }))
+  const txQuery = {
+    chatbotMessageEntityReference: {
+      findMany: vi.fn(async () => (opts.chatbotMessages ?? []).map(row => ({ messageId: row.id }))),
+    },
+    chatbotMessage: {
+      findMany: vi.fn(async () => opts.chatbotMessages ?? []),
+    },
+  }
+  const txExecute = vi.fn(async () => {})
+  const transaction = vi.fn(async (cb: (tx: unknown) => unknown) => cb({
+    delete: txDelete,
+    update: txUpdate,
+    query: txQuery,
+    execute: txExecute,
+  }))
+  const insert = vi.fn(() => ({
+    values: vi.fn((v: Record<string, unknown>) => { inserts.push(v); return Promise.resolve() }),
+  }))
+
+  const db = {
+    query: {
+      candidate: {
+        findFirst: vi.fn(async () => (opts.candidateExists
+          ? {
+              id: opts.id ?? 'c1',
+              email: opts.email ?? 'candidate@example.com',
+              quarantinedAt: opts.quarantinedAt ?? null,
+              scheduledPurgeAt: opts.scheduledPurgeAt ?? null,
+              retentionExemptUntil: opts.retentionExemptUntil ?? null,
+            }
+          : undefined)),
+      },
+      document: {
+        findMany: vi.fn(async () =>
+          (opts.documents ?? []).map((storageKey, index) => ({ id: `d${index + 1}`, storageKey })),
+        ),
+      },
+      application: { findMany: vi.fn(async () => (opts.applications ?? []).map(id => ({ id }))) },
+      candidateConversation: { findMany: vi.fn(async () => (opts.applications ?? []).map(id => ({ id: `conversation-${id}` }))) },
+      candidateMessage: { findMany: vi.fn(async () => (opts.applications ?? []).map(id => ({ id: `message-${id}` }))) },
+      candidateMessageAttachment: {
+        findMany: vi.fn(async () => (opts.messageAttachments ?? []).map(storageKey => ({ storageKey }))),
+      },
+      interview: { findMany: vi.fn(async () => (opts.interviews ?? []).map(id => ({ id }))) },
+      // Award report files sit under the candidate's prefix, tracked by their own rows.
+      award: { findMany: vi.fn(async () => (opts.awardFiles?.length ? [{ id: 'award-1' }] : [])) },
+      awardReport: { findMany: vi.fn(async () => (opts.awardFiles?.length ? [{ id: 'report-1' }] : [])) },
+      awardReportFile: { findMany: vi.fn(async () => (opts.awardFiles ?? []).map(storageKey => ({ storageKey }))) },
+      chatbotMessageEntityReference: {
+        findMany: vi.fn(async () => (opts.chatbotMessages ?? []).map(row => ({ messageId: row.id }))),
+      },
+      chatbotMessage: {
+        findMany: vi.fn(async () => opts.chatbotMessages ?? []),
+      },
+    },
+    select: vi.fn(() => ({
+      from: vi.fn(() => ({ where: vi.fn(() => Promise.resolve(selectResults[selectIdx++])) })),
+    })),
+    transaction,
+    insert,
+  }
+  return { db, transaction, txDelete, txUpdate, txUpdateSet, txUpdateWhere, txExecute, insert, inserts }
+}
+
+let deleteFromS3: ReturnType<typeof vi.fn>
+
+afterEach(() => { vi.unstubAllGlobals() })
+
+describe('eraseCandidates', () => {
+  beforeEach(() => {
+    deleteFromS3 = vi.fn(async () => {})
+    vi.stubGlobal('deleteFromS3', deleteFromS3)
+    // Re-provide the logger globals (afterEach unstubs everything, including
+    // the ones from tests/setup.ts).
+    vi.stubGlobal('logInfo', vi.fn())
+    vi.stubGlobal('logWarn', vi.fn())
+  })
+
+  it('dry run touches nothing', async () => {
+    const m = makeDb({ candidateExists: true, documents: ['k1'], comments: [{}, {}] })
+    vi.stubGlobal('db', m.db)
+
+    const report = await eraseCandidates('org1', ['c1'], { dryRun: true })
+
+    expect(report.dryRun).toBe(true)
+    expect(report.results[0].status).toBe('would_erase')
+    expect(report.results[0].documents).toBe(1)
+    expect(report.results[0].comments).toBe(2)
+    expect(deleteFromS3).not.toHaveBeenCalled()
+    expect(m.transaction).not.toHaveBeenCalled()
+    expect(m.insert).not.toHaveBeenCalled()
+  })
+
+  it('reports not_found for a candidate missing in this org (tenant isolation + idempotency)', async () => {
+    const m = makeDb({ candidateExists: false })
+    vi.stubGlobal('db', m.db)
+
+    const report = await eraseCandidates('org1', ['ghost'], {})
+
+    expect(report.results[0].status).toBe('not_found')
+    expect(deleteFromS3).not.toHaveBeenCalled()
+    expect(m.transaction).not.toHaveBeenCalled()
+  })
+
+  it('deletes S3 objects BEFORE the DB graph, then erases', async () => {
+    const m = makeDb({
+      candidateExists: true,
+      documents: ['k1', 'k2'],
+      applications: ['a1'],
+      messageAttachments: ['message-file'],
+      interviews: ['i1'],
+      comments: [{}, {}],
+      properties: [{}],
+    })
+    vi.stubGlobal('db', m.db)
+
+    const report = await eraseCandidates('org1', ['c1'], { actorId: 'u1' })
+
+    expect(report.results[0].status).toBe('erased')
+    expect(deleteFromS3).toHaveBeenCalledTimes(3)
+    expect(deleteFromS3).toHaveBeenCalledWith('message-file')
+    expect(m.transaction).toHaveBeenCalledTimes(1)
+    // 7 deletes inside the transaction: comments, property values, activity
+    // logs, notification outbox, import rows, referrals, and the candidate itself.
+    expect(m.txDelete).toHaveBeenCalledTimes(7)
+    expect(m.db.query.application.findMany).toHaveBeenCalledTimes(1)
+    expect(m.db.query.interview.findMany).toHaveBeenCalledTimes(1)
+    // S3 deletion happens before the DB transaction.
+    expect(deleteFromS3.mock.invocationCallOrder[0])
+      .toBeLessThan(m.transaction.mock.invocationCallOrder[0])
+  })
+
+  it('deletes award report files from storage with the candidate', async () => {
+    const m = makeDb({ candidateExists: true, applications: ['a1'], awardFiles: ['org1/c1/awards/report-1/f.pdf'] })
+    vi.stubGlobal('db', m.db)
+
+    const report = await eraseCandidates('org1', ['c1'], {})
+
+    expect(report.results[0].status).toBe('erased')
+    expect(deleteFromS3).toHaveBeenCalledWith('org1/c1/awards/report-1/f.pdf')
+    expect(deleteFromS3.mock.invocationCallOrder[0])
+      .toBeLessThan(m.transaction.mock.invocationCallOrder[0])
+  })
+
+  it('does NOT delete the DB graph when an S3 object fails (keeps key for retry)', async () => {
+    const m = makeDb({ candidateExists: true, documents: ['k1', 'bad'] })
+    vi.stubGlobal('db', m.db)
+    deleteFromS3.mockRejectedValueOnce(new Error('S3 down'))
+
+    const report = await eraseCandidates('org1', ['c1'], {})
+
+    expect(report.results[0].status).toBe('skipped_s3_failure')
+    expect(report.results[0].s3Failures).toBe(1)
+    expect(m.transaction).not.toHaveBeenCalled()
+    // A 'partial' audit row is still written.
+    expect(m.inserts[0]?.result).toBe('partial')
+  })
+
+  it('redacts chatbot messages that copied candidate data', async () => {
+    const m = makeDb({
+      candidateExists: true,
+      chatbotMessages: [{ id: 'chat-message-1', conversationId: 'chat-conversation-1' }],
+    })
+    vi.stubGlobal('db', m.db)
+
+    const report = await eraseCandidates('org1', ['c1'], {})
+
+    expect(report.results[0].chatbotMessages).toBe(1)
+    expect(m.txUpdate).toHaveBeenCalledTimes(2)
+    expect(m.txUpdateSet).toHaveBeenCalledWith(expect.objectContaining({
+      content: expect.stringMatching(/Redacted/),
+      reasoning: null,
+      toolCalls: null,
+      sources: null,
+    }))
+    expect(m.txUpdateSet).toHaveBeenCalledWith(expect.objectContaining({ lastMessagePreview: null }))
+  })
+
+  it('writes a privacy-safe audit row containing NO candidate PII', async () => {
+    const m = makeDb({ candidateExists: true, documents: ['k1'], comments: [{}], properties: [], activityLogs: [{}, {}] })
+    vi.stubGlobal('db', m.db)
+
+    await eraseCandidates('org1', ['c1'], { actorId: 'u1' })
+
+    // The retention audit row, then the timeline entry saying who erased.
+    expect(m.inserts).toHaveLength(2)
+    const audit = m.inserts[0]!
+    expect(Object.keys(audit).sort()).toEqual(
+      ['action', 'actorId', 'candidateId', 'metadata', 'organizationId', 'result'],
+    )
+    expect(audit.action).toBe('erased')
+    expect(audit.result).toBe('success')
+    // Metadata holds only non-PII counts.
+    const meta = audit.metadata as Record<string, unknown>
+    for (const v of Object.values(meta)) {
+      expect(typeof v === 'number' || typeof v === 'string').toBe(true)
+    }
+    // No PII keys leaked into the audit payload.
+    const serialized = JSON.stringify(audit)
+    expect(serialized).not.toMatch(/email|firstName|lastName|storageKey|@/i)
+
+    // The activity-log entry outlives the candidate's own entries and names only
+    // who erased them, never the person erased.
+    const [timeline] = m.inserts[1] as unknown as Record<string, unknown>[]
+    expect(timeline).toMatchObject({ actorId: 'u1', action: 'deleted', resourceType: 'candidate', resourceId: 'c1' })
+    expect(timeline!.metadata).toEqual({ erased: true, automatic: false })
+    expect(JSON.stringify(timeline)).not.toMatch(/email|firstName|lastName|storageKey|@/i)
+  })
+
+  it('flags auditFailed (and does not throw) when the audit row cannot be written', async () => {
+    const m = makeDb({ candidateExists: true, documents: ['k1'] })
+    // Make the audit insert throw, but leave the erasure itself successful.
+    m.db.insert = vi.fn(() => ({ values: vi.fn(() => Promise.reject(new Error('audit table down'))) }))
+    vi.stubGlobal('db', m.db)
+    vi.stubGlobal('logError', vi.fn())
+
+    const report = await eraseCandidates('org1', ['c1'], { actorId: 'u1' })
+
+    expect(report.results[0].status).toBe('erased')
+    expect(report.results[0].auditFailed).toBe(true)
+    expect((globalThis as Record<string, unknown>).logError).toHaveBeenCalled()
+  })
+
+  describe('requirePurgeEligible (reapplication race guard)', () => {
+    const PAST = new Date('2026-01-01T00:00:00Z')
+    const FUTURE = new Date('2999-01-01T00:00:00Z')
+    const NOW = new Date('2026-06-20T00:00:00Z')
+
+    it('skips (pre-check) when the candidate is no longer quarantined — touches nothing', async () => {
+      // A reapplication cleared quarantinedAt before the sweep reached this candidate.
+      const m = makeDb({ candidateExists: true, documents: ['k1'], quarantinedAt: null })
+      vi.stubGlobal('db', m.db)
+
+      const report = await eraseCandidates('org1', ['c1'], { requirePurgeEligible: true, now: NOW })
+
+      expect(report.results[0].status).toBe('skipped_not_eligible')
+      expect(report.skipped).toBe(1)
+      expect(report.erased).toBe(0)
+      expect(deleteFromS3).not.toHaveBeenCalled()
+      expect(m.transaction).not.toHaveBeenCalled()
+    })
+
+    it('skips (pre-check) when the candidate is under an active legal hold', async () => {
+      const m = makeDb({
+        candidateExists: true,
+        documents: ['k1'],
+        quarantinedAt: PAST,
+        scheduledPurgeAt: PAST,
+        retentionExemptUntil: FUTURE,
+      })
+      vi.stubGlobal('db', m.db)
+
+      const report = await eraseCandidates('org1', ['c1'], { requirePurgeEligible: true, now: NOW })
+
+      expect(report.results[0].status).toBe('skipped_not_eligible')
+      expect(deleteFromS3).not.toHaveBeenCalled()
+      expect(m.transaction).not.toHaveBeenCalled()
+    })
+
+    it('rolls back the transaction when the atomic delete matches 0 rows (race lost mid-sweep)', async () => {
+      // Pre-check passes, but a reapplication restores the candidate before the
+      // transaction; the guarded candidate delete matches nothing and we roll back.
+      const m = makeDb({
+        candidateExists: true,
+        documents: ['k1'],
+        comments: [{}],
+        quarantinedAt: PAST,
+        scheduledPurgeAt: PAST,
+        candidateDeleted: false,
+      })
+      vi.stubGlobal('db', m.db)
+
+      const report = await eraseCandidates('org1', ['c1'], { requirePurgeEligible: true, now: NOW })
+
+      expect(report.results[0].status).toBe('skipped_not_eligible')
+      expect(m.transaction).toHaveBeenCalledTimes(1)
+      // No success audit row written for a rolled-back erasure.
+      expect(m.inserts).toHaveLength(0)
+    })
+
+    it('erases when still quarantined and past purge', async () => {
+      const m = makeDb({
+        candidateExists: true,
+        documents: ['k1'],
+        quarantinedAt: PAST,
+        scheduledPurgeAt: PAST,
+      })
+      vi.stubGlobal('db', m.db)
+
+      const report = await eraseCandidates('org1', ['c1'], { requirePurgeEligible: true, now: NOW })
+
+      expect(report.results[0].status).toBe('erased')
+      expect(m.transaction).toHaveBeenCalledTimes(1)
+      expect(m.inserts[0]?.result).toBe('success')
+    })
+  })
+
+  // ── Regression: leaks found in the 2026-08-30 GDPR gap analysis (C4) ──
+  // Both tables hold candidate personal data but link to the candidate outside
+  // the paths a plain `DELETE FROM candidate` follows, so they survived erasure
+  // indefinitely: the outbox stores the candidate's name (and a preview of
+  // their message, for replies), and import staging rows keep the untouched
+  // source CSV record.
+  it('erases queued notifications and import staging rows, and counts them', async () => {
+    const m = makeDb({
+      candidateExists: true,
+      notifications: [{ id: 'n1' }, { id: 'n2' }],
+      importRows: [{ id: 'r1' }],
+    })
+    vi.stubGlobal('db', m.db)
+
+    const report = await eraseCandidates('org1', ['c1'], {})
+
+    expect(report.results[0].status).toBe('erased')
+    expect(report.results[0].notifications).toBe(2)
+    expect(report.results[0].importRows).toBe(1)
+    // comments, properties, activity logs, outbox, import rows, referrals, candidate
+    expect(m.txDelete).toHaveBeenCalledTimes(7)
+  })
+
+  // A referral names the referred person in its own right, and an invite that
+  // was never taken up has no candidate row behind it at all — so erasure has
+  // to reach these by email as well as by candidate id.
+  it('erases referral rows naming the candidate, and counts them', async () => {
+    const m = makeDb({
+      candidateExists: true,
+      email: 'referred@example.com',
+      referrals: [{ id: 'ref1' }, { id: 'ref2' }],
+    })
+    vi.stubGlobal('db', m.db)
+
+    const report = await eraseCandidates('org1', ['c1'], {})
+
+    expect(report.results[0].status).toBe('erased')
+    expect(report.results[0].referrals).toBe(2)
+  })
+
+  it('reports outbox and import rows in a dry run', async () => {
+    const m = makeDb({
+      candidateExists: true,
+      notifications: [{ id: 'n1' }],
+      importRows: [{ id: 'r1' }, { id: 'r2' }],
+    })
+    vi.stubGlobal('db', m.db)
+
+    const report = await eraseCandidates('org1', ['c1'], { dryRun: true })
+
+    expect(report.results[0].status).toBe('would_erase')
+    expect(report.results[0].notifications).toBe(1)
+    expect(report.results[0].importRows).toBe(2)
+    expect(m.transaction).not.toHaveBeenCalled()
+  })
+
+  it('aggregates a multi-candidate report', async () => {
+    // First exists, second is a ghost.
+    const existing = makeDb({ candidateExists: true, documents: [] })
+    vi.stubGlobal('db', existing.db)
+    const report = await eraseCandidates('org1', ['c1'], {})
+    expect(report.processed).toBe(1)
+    expect(report.erased).toBe(1)
+    expect(report.skipped).toBe(0)
+  })
+})

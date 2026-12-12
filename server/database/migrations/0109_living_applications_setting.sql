@@ -1,0 +1,1 @@
+ALTER TABLE "org_settings" ADD COLUMN "living_applications_enabled" boolean DEFAULT true NOT NULL;

@@ -1,0 +1,1 @@
+ALTER TABLE "org_settings" ADD COLUMN "max_upload_size_mb" integer;

@@ -1,0 +1,1 @@
+ALTER TABLE "award" ADD COLUMN "contact_name" text;

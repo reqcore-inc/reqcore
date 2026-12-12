@@ -1,0 +1,3 @@
+ALTER TABLE "notification_outbox" ADD COLUMN "candidate_id" text;--> statement-breakpoint
+ALTER TABLE "notification_outbox" ADD CONSTRAINT "notification_outbox_candidate_id_candidate_id_fk" FOREIGN KEY ("candidate_id") REFERENCES "public"."candidate"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "notification_outbox_candidate_id_idx" ON "notification_outbox" USING btree ("candidate_id");

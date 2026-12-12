@@ -1,0 +1,294 @@
+name: PR Validation
+
+# Unit tests, typecheck, audit, build and Playwright E2E for every PR.
+#
+# The Nuxt app is built ONCE, by the `build` job, and both downstream jobs use
+# that build: `validate` runs the static checks, `e2e` boots the built server.
+# E2E used to live in its own workflow and build the app a second time, which
+# was ~2 minutes of duplicate work on every push.
+#
+# Job names are the required check names (branch protection and
+# .github/scripts/deps-autopilot.cjs): "Build, typecheck, and test" and
+# "Playwright E2E". Keep them as they are.
+#
+# A job whose `needs` failed is SKIPPED, and a skipped required check counts
+# as passing. So both downstream jobs run whenever the workflow was not
+# cancelled and fail explicitly when the build did not succeed: a broken
+# build can never show up as a green required check.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 15
+    # What E2E needs at build time and at run time. nuxt.config.ts reads
+    # NUXT_PUBLIC_SITE_URL while building, so the shared build gets the same
+    # environment E2E always built with.
+    env: &app-env
+      DATABASE_URL: postgresql://reqcore:reqcore-ci@localhost:5432/reqcore
+      BETTER_AUTH_SECRET: ci-test-secret-that-is-at-least-32-chars-long
+      BETTER_AUTH_URL: http://localhost:3000
+      NUXT_PUBLIC_SITE_URL: http://localhost:3000
+      # MinIO provides S3-compatible file storage for E2E tests
+      S3_ENDPOINT: http://localhost:9000
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin
+      S3_BUCKET: reqcore
+      S3_REGION: us-east-1
+      S3_FORCE_PATH_STYLE: "true"
+      # Required for the GDPR retention critical flow. Production remains
+      # fail-closed unless an operator explicitly enables the cleanup sweep.
+      GDPR_CLEANUP_ENABLED: "true"
+    steps:
+      - &checkout
+        name: Checkout
+        uses: actions/checkout@v7
+
+      - &setup-node
+        name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.22
+          cache: npm
+
+      - &npm-ci
+        name: Install dependencies
+        timeout-minutes: 10
+        env:
+          npm_config_fetch_retries: 5
+          npm_config_fetch_retry_mintimeout: 20000
+          npm_config_fetch_retry_maxtimeout: 120000
+        run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: |
+          start=$(date +%s)
+          npm run build
+          echo "Build took $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"
+
+      # Handed to the E2E job as a short-lived artifact. (Blacksmith's cache
+      # answered restores with "Default branch not found" on PR runs, so the
+      # cache is not used for this handoff.) One day is enough for a re-run.
+      - name: Upload build output
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuxt-output
+          path: .output
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # The public Community Edition is this repository without ee/ (see
+  # scripts/community-edition.sh). Building the tree and running its typecheck
+  # and tests on every PR is what keeps the AGPL core from depending on the
+  # Enterprise layer: an import into ee/ or a missing extension point fails here
+  # instead of in the public repository.
+  community-edition:
+    name: Community Edition (without ee/)
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *setup-node
+      - *npm-ci
+
+      - name: Build the Community Edition tree
+        run: scripts/community-edition.sh "$RUNNER_TEMP/ce"
+
+      - name: Typecheck and test without ee/
+        working-directory: ${{ runner.temp }}/ce
+        env:
+          REQCORE_EDITION: ce
+        run: |
+          ln -s "$GITHUB_WORKSPACE/node_modules" node_modules
+          npx nuxt prepare
+          npm run typecheck
+          npm run test
+
+  validate:
+    name: Build, typecheck, and test
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - &require-build
+        name: Require a successful build
+        if: needs.build.result != 'success'
+        run: |
+          echo "::error::The Build job ended with '${{ needs.build.result }}'. See its log."
+          exit 1
+
+      - *checkout
+      - *setup-node
+      - *npm-ci
+
+      - name: Run tests
+        id: tests
+        run: npm run test
+
+      - name: Typecheck
+        id: typecheck
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+
+      - name: Audit dependencies (high severity+)
+        id: audit
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm audit --audit-level=high 2>&1 | tee audit-output.txt
+
+      - name: PR Validation Summary
+        if: ${{ always() && !cancelled() }}
+        run: |
+          status_icon() { [ "$1" = "success" ] && echo "✅" || echo "❌"; }
+          {
+            echo "## PR Validation Results"
+            echo ""
+            echo "| Check | Status |"
+            echo "|-------|--------|"
+            echo "| Build | $(status_icon '${{ needs.build.result }}') ${{ needs.build.result }} |"
+            echo "| Tests | $(status_icon '${{ steps.tests.outcome }}') ${{ steps.tests.outcome }} |"
+            echo "| Typecheck | $(status_icon '${{ steps.typecheck.outcome }}') ${{ steps.typecheck.outcome }} |"
+            echo "| Dependency audit | $(status_icon '${{ steps.audit.outcome }}') ${{ steps.audit.outcome }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -f audit-output.txt ] && [ "${{ steps.audit.outcome }}" != "success" ]; then
+            {
+              echo ""
+              echo "<details><summary>Audit details</summary>"
+              echo ""
+              echo '```'
+              cat audit-output.txt
+              echo '```'
+              echo "</details>"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "_Run: \`${{ github.run_id }}\` · Commit: \`${{ github.sha }}\`_" >> "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    name: Playwright E2E
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: reqcore
+          POSTGRES_PASSWORD: reqcore-ci
+          POSTGRES_DB: reqcore
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U reqcore -d reqcore"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env: *app-env
+
+    steps:
+      - *require-build
+      - *checkout
+
+      # Pulled and started first so it is up by the time the server boots.
+      - name: Start MinIO
+        run: |
+          docker run -d \
+            --name minio-ci \
+            -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin \
+            pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
+
+      - *setup-node
+      - *npm-ci
+
+      - name: Download build output
+        uses: actions/download-artifact@v8
+        with:
+          name: nuxt-output
+          path: .output
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Create MinIO bucket
+        timeout-minutes: 2
+        run: |
+          timeout 60 sh -c 'until curl -sf http://localhost:9000/minio/health/live; do sleep 2; done'
+          AWS_ACCESS_KEY_ID=minioadmin \
+          AWS_SECRET_ACCESS_KEY=minioadmin \
+          aws s3 mb s3://reqcore \
+            --endpoint-url http://localhost:9000 \
+            --region us-east-1
+
+      - name: Start application server
+        run: node .output/server/index.mjs &
+        env:
+          PORT: 3000
+          NODE_ENV: production
+
+      - name: Wait for server to be ready
+        run: npx wait-on http://localhost:3000 --timeout 30000
+
+      - name: Run Playwright tests
+        id: playwright
+        run: npx playwright test
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: true
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v7
+        if: ${{ failure() && steps.playwright.outcome == 'failure' }}
+        continue-on-error: true
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v7
+        if: ${{ failure() && steps.playwright.outcome == 'failure' }}
+        continue-on-error: true
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 14
+
+      - name: E2E Test Summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "## E2E Test Results"
+            echo ""
+            if [ "${{ steps.playwright.outcome }}" = "success" ]; then
+              echo "✅ **All Playwright tests passed**"
+            else
+              echo "❌ **Playwright tests failed**"
+              echo ""
+              echo "📦 Download the \`playwright-report\` and \`test-results\` artifacts for traces and screenshots."
+            fi
+            echo ""
+            echo "_Run: \`${{ github.run_id }}\` · Commit: \`${{ github.sha }}\`_"
+          } >> "$GITHUB_STEP_SUMMARY"

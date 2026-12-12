@@ -1,0 +1,897 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+@source "../../../shared/properties.ts";
+@source "../../../shared/pipeline-stages.ts";
+@source "../../../ee/app/**/*.{vue,ts}";
+
+/* ─────────────────────────────────────────────────────────
+   Reqcore — Design System
+   Modern, professional palette for a developer-first ATS.
+   Built on Tailwind CSS v4 @theme — no tailwind.config.js.
+   See: https://tailwindcss.com/docs/theme
+   ───────────────────────────────────────────────────────── */
+
+/* ── Dark mode: class-based toggling ────────────────────── */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Theme tokens ───────────────────────────────────────── */
+@theme {
+
+  /* ── Brand / Primary ──────────────────────────────────
+     Cornflower blue — centered on #6389ff. A lighter,
+     friendlier blue that reads well on both light and dark
+     surfaces. Used for primary actions, active nav, links.
+     Inspired by Supabase's approach (green → blue swap). */
+  --color-brand-50:  oklch(97.0% 0.012 264);
+  --color-brand-100: oklch(93.5% 0.030 264);
+  --color-brand-200: oklch(87.0% 0.065 264);
+  --color-brand-300: oklch(79.0% 0.115 264);
+  --color-brand-400: oklch(72.0% 0.150 264);
+  --color-brand-500: oklch(63.0% 0.170 264);
+  --color-brand-600: oklch(54.0% 0.200 264);
+  --color-brand-700: oklch(46.0% 0.180 264);
+  --color-brand-800: oklch(38.0% 0.150 264);
+  --color-brand-900: oklch(30.0% 0.110 264);
+  --color-brand-950: oklch(18.0% 0.050 264);
+
+  /* ── Accent ───────────────────────────────────────────
+     Teal — transparency and auditability. Used sparingly for
+     highlights, links, and AI-insight indicators. */
+  --color-accent-50:  oklch(97.5% 0.014 180);
+  --color-accent-100: oklch(94.0% 0.040 180);
+  --color-accent-200: oklch(88.0% 0.085 180);
+  --color-accent-300: oklch(80.0% 0.130 180);
+  --color-accent-400: oklch(72.0% 0.150 180);
+  --color-accent-500: oklch(65.0% 0.140 182);
+  --color-accent-600: oklch(55.0% 0.115 184);
+  --color-accent-700: oklch(46.0% 0.095 186);
+  --color-accent-800: oklch(39.0% 0.078 188);
+  --color-accent-900: oklch(33.0% 0.060 188);
+  --color-accent-950: oklch(18.0% 0.030 190);
+
+  /* ── Surface / neutrals ───────────────────────────────
+     Near-neutral gray ramp modeled on Supabase's pure-gray
+     dark palette. Very low chroma (≤ 0.006) prevents blue
+     cast in dark mode. Dark end sits around 13–17% for a
+     comfortable dark feel — darker than most, but lighter
+     than the near-black #09090b that felt too oppressive.
+     Light end is barely tinted for polish. */
+  --color-surface-50:  oklch(98.5% 0.002 264);
+  --color-surface-100: oklch(96.5% 0.004 264);
+  --color-surface-200: oklch(93.0% 0.006 264);
+  --color-surface-300: oklch(87.0% 0.008 264);
+  --color-surface-400: oklch(65.0% 0.006 264);
+  --color-surface-500: oklch(53.0% 0.006 264);
+  --color-surface-600: oklch(40.0% 0.005 264);
+  --color-surface-700: oklch(28.0% 0.005 264);
+  --color-surface-800: oklch(25.0% 0.004 264);
+  --color-surface-900: oklch(21.0% 0.003 264);
+  --color-surface-950: oklch(17.0% 0.003 264);
+
+  /* ── Success ──────────────────────────────────────────
+     Emerald — hired, active, verified, healthy states. */
+  --color-success-50:  oklch(97.9% 0.021 166);
+  --color-success-100: oklch(95.0% 0.052 163);
+  --color-success-200: oklch(90.5% 0.093 164);
+  --color-success-300: oklch(84.5% 0.143 165);
+  --color-success-400: oklch(76.5% 0.177 163);
+  --color-success-500: oklch(69.6% 0.170 162);
+  --color-success-600: oklch(59.6% 0.145 163);
+  --color-success-700: oklch(50.8% 0.118 166);
+  --color-success-800: oklch(43.2% 0.095 167);
+  --color-success-900: oklch(37.8% 0.077 169);
+  --color-success-950: oklch(18.0% 0.030 173);
+
+  /* ── Warning ──────────────────────────────────────────
+     Amber — drafts, pending reviews, expiring items. */
+  --color-warning-50:  oklch(98.7% 0.022 95);
+  --color-warning-100: oklch(96.2% 0.059 96);
+  --color-warning-200: oklch(92.4% 0.120 96);
+  --color-warning-300: oklch(87.9% 0.169 92);
+  --color-warning-400: oklch(82.8% 0.189 84);
+  --color-warning-500: oklch(76.9% 0.188 70);
+  --color-warning-600: oklch(66.6% 0.179 58);
+  --color-warning-700: oklch(55.5% 0.163 49);
+  --color-warning-800: oklch(47.3% 0.137 46);
+  --color-warning-900: oklch(41.4% 0.112 46);
+  --color-warning-950: oklch(18.0% 0.040 46);
+
+  /* ── Danger ───────────────────────────────────────────
+     Rose — rejected, errors, destructive actions. Softer
+     than pure red for a modern, less aggressive feel. */
+  --color-danger-50:  oklch(96.9% 0.015 12);
+  --color-danger-100: oklch(94.1% 0.030 13);
+  --color-danger-200: oklch(89.2% 0.058 10);
+  --color-danger-300: oklch(81.0% 0.117 12);
+  --color-danger-400: oklch(71.2% 0.194 13);
+  --color-danger-500: oklch(64.5% 0.246 16);
+  --color-danger-600: oklch(58.6% 0.253 18);
+  --color-danger-700: oklch(51.4% 0.222 17);
+  --color-danger-800: oklch(45.5% 0.188 14);
+  --color-danger-900: oklch(41.0% 0.159 10);
+  --color-danger-950: oklch(18.0% 0.050 12);
+
+  /* ── Info ──────────────────────────────────────────────
+     Sky — informational notices, help text, highlights. */
+  --color-info-50:  oklch(97.7% 0.013 237);
+  --color-info-100: oklch(95.1% 0.026 237);
+  --color-info-200: oklch(90.1% 0.058 231);
+  --color-info-300: oklch(82.8% 0.111 230);
+  --color-info-400: oklch(74.6% 0.160 233);
+  --color-info-500: oklch(68.5% 0.169 237);
+  --color-info-600: oklch(58.8% 0.158 242);
+  --color-info-700: oklch(50.0% 0.134 243);
+  --color-info-800: oklch(44.3% 0.110 241);
+  --color-info-900: oklch(39.1% 0.090 241);
+  --color-info-950: oklch(18.0% 0.035 243);
+
+  /* ── Small type ────────────────────────────────────────
+     Named sizes below text-xs (12px) for badges, meta rows
+     and dense tables. Use these instead of text-[11px] /
+     text-[10px]. No line-height is set on purpose, so they
+     render exactly like the arbitrary sizes they replace. */
+  --text-2xs: 11px;
+  --text-3xs: 10px;
+}
+
+/* ── Base reset & defaults ──────────────────────────────── */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-surface-50);
+    color: var(--color-surface-900);
+  }
+
+  /* Dark mode body defaults */
+  .dark body {
+    background-color: var(--color-surface-950);
+    color: var(--color-surface-100);
+  }
+
+  /* Native radios: use dark rendering in dark mode */
+  .dark input[type="radio"] {
+    color-scheme: dark;
+  }
+
+  /* ── Checkboxes ───────────────────────────────────────
+     Painted by hand rather than left native. Most boxes in the app are
+     already written as if @tailwindcss/forms were installed (`rounded
+     border-surface-300 text-brand-600`), but a native control ignores
+     `border-color` and `color`, so those classes did nothing and dark mode
+     got the browser's own near-white outline — bright enough to pull the
+     eye off the row it belongs to. `appearance: none` hands those utilities
+     back their meaning: the border comes from `border-*`, the checked fill
+     from `currentColor`, so `text-danger-600` on a destructive box works
+     without a special case here. */
+  input[type="checkbox"] {
+    appearance: none;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--color-surface-300);
+    background-color: #fff;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    /* The checked fill; `text-*` on the element overrides it. */
+    color: var(--color-brand-600);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .dark input[type="checkbox"] {
+    /* A recessed well — filled a touch above the row, ringed one step above
+       that — instead of a bright outline floating on the surface. */
+    border-color: var(--color-surface-600);
+    background-color: var(--color-surface-800);
+  }
+
+  input[type="checkbox"]:hover:not(:disabled, :checked, :indeterminate) {
+    border-color: var(--color-surface-400);
+  }
+
+  .dark input[type="checkbox"]:hover:not(:disabled, :checked, :indeterminate) {
+    border-color: var(--color-surface-500);
+  }
+
+  input[type="checkbox"]:checked,
+  input[type="checkbox"]:indeterminate {
+    border-color: currentColor;
+    background-color: currentColor;
+  }
+
+  input[type="checkbox"]:checked {
+    background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M4.2 8.4l2.6 2.6 5-5.4' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+  }
+
+  /* Indeterminate wins over checked: a "some of these" box must not also
+     draw the tick that means "all of these". */
+  input[type="checkbox"]:indeterminate {
+    background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M4.5 8h7' stroke='white' stroke-width='2' stroke-linecap='round'/%3e%3c/svg%3e");
+  }
+
+  /* `focus:ring-*` is scattered across these boxes but never paired with a
+     ring width, so keyboard focus had nothing to show. */
+  input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  input[type="checkbox"]:disabled {
+    opacity: 0.5;
+  }
+
+  /* ── Cursors on interactive controls ──────────────────
+     Tailwind v4's preflight dropped v3's `cursor: pointer` on buttons, so a
+     control only got a hand if someone remembered `cursor-pointer` on it —
+     which left most of the app's buttons showing the plain arrow. Setting it
+     once here keeps every existing and future control right by default.
+     Base-layer, so any `cursor-*` utility on an element still wins. */
+  button:not(:disabled, [aria-disabled="true"]),
+  select:not(:disabled, [aria-disabled="true"]),
+  summary,
+  ::file-selector-button,
+  input:not(:disabled, [aria-disabled="true"]):is(
+    [type="checkbox"], [type="radio"], [type="range"], [type="color"],
+    [type="file"], [type="submit"], [type="button"], [type="reset"]
+  ),
+  /* A label that wraps its own checkbox or radio is part of the hit area. */
+  label:has(> input:is([type="checkbox"], [type="radio"])),
+  :is(
+    [role="button"], [role="tab"], [role="option"], [role="radio"],
+    [role="switch"], [role="checkbox"], [role="menuitem"], [role="link"]
+  ):not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  /* Disabled reads as "this control exists, but not for you right now" — the
+     app already spelled that out with `disabled:cursor-not-allowed` in ~170
+     places, so make it the default and let those utilities be redundant. */
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+/* ── Shared UI primitives ───────────────────────────────
+   One definition per control so buttons, inputs and cards
+   look the same on every page. Each class copies the most
+   common hand-written variant in the app, so swapping it in
+   does not visibly change a page. Plain classes, not Vue
+   components: they work on <button>, <NuxtLink>, <label>,
+   <input>, <select> and <textarea> alike, and because they
+   live in the components layer any utility still wins
+   (`btn btn-primary w-full`, `card p-6`).
+
+   Radius rule: controls (buttons, inputs) are rounded-lg,
+   containers (cards, panels) are rounded-xl. */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-sm {
+    @apply gap-1.5 px-3 py-1.5;
+  }
+
+  .btn-primary {
+    @apply bg-brand-600 text-white hover:bg-brand-700;
+  }
+
+  .btn-secondary {
+    @apply border border-surface-300 text-surface-700 hover:bg-surface-50
+      dark:border-surface-700 dark:text-surface-300 dark:hover:bg-surface-800;
+  }
+
+  .btn-ghost {
+    @apply text-surface-600 hover:bg-surface-100
+      dark:text-surface-300 dark:hover:bg-surface-800;
+  }
+
+  .btn-danger {
+    @apply bg-danger-600 text-white hover:bg-danger-700;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm text-surface-900 transition-colors
+      placeholder:text-surface-400
+      focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500
+      disabled:opacity-60
+      dark:border-surface-700 dark:bg-surface-800 dark:text-surface-100;
+  }
+
+  .field-label {
+    @apply mb-1 block text-sm font-medium text-surface-700 dark:text-surface-300;
+  }
+
+  .card {
+    @apply rounded-xl border border-surface-200 bg-white
+      dark:border-surface-800 dark:bg-surface-900;
+  }
+}
+
+/* ── Rendered markdown (job descriptions, chat replies) ──
+   Owned outright rather than layered on @tailwindcss/typography:
+   `prose` + `dark:prose-invert` derives its dark palette from its own
+   grays, which drifts from the surface ramp above, and every fix has to
+   be spent as another prose-* utility on the element. The content here
+   is recruiter-pasted and unpredictable, so each tag it can produce is
+   given an explicit look in both modes. See MarkdownDescription.vue. */
+.job-prose {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--color-surface-600);
+  /* Pasted URLs are routinely longer than a phone viewport is wide. */
+  overflow-wrap: break-word;
+}
+.dark .job-prose {
+  color: var(--color-surface-300);
+}
+
+.job-prose > :first-child { margin-top: 0; }
+.job-prose > :last-child { margin-bottom: 0; }
+
+.job-prose p {
+  margin: 0.875rem 0;
+}
+
+.job-prose h1,
+.job-prose h2,
+.job-prose h3,
+.job-prose h4,
+.job-prose h5,
+.job-prose h6 {
+  margin: 1.75rem 0 0.625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.011em;
+  color: var(--color-surface-900);
+  text-wrap: balance;
+}
+.dark .job-prose :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--color-surface-50);
+}
+
+/* Descriptions sit under the page's own <h1>, so the largest heading a
+   recruiter can type is capped just above body size instead of competing
+   with the job title. */
+.job-prose h1 { font-size: 1.1875rem; }
+.job-prose h2 { font-size: 1.0625rem; }
+.job-prose :is(h3, h4, h5, h6) { font-size: 0.9375rem; }
+
+.job-prose strong {
+  font-weight: 600;
+  color: var(--color-surface-900);
+}
+.dark .job-prose strong {
+  color: var(--color-surface-100);
+}
+
+.job-prose a {
+  color: var(--color-brand-600);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in oklch, var(--color-brand-600) 35%, transparent);
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+.job-prose a:hover {
+  color: var(--color-brand-700);
+  text-decoration-color: currentColor;
+}
+.dark .job-prose a { color: var(--color-brand-400); }
+.dark .job-prose a:hover { color: var(--color-brand-300); }
+
+/* Headings that are entirely a link keep the heading's own look. */
+.job-prose :is(h1, h2, h3, h4, h5, h6) a {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+.job-prose :is(ul, ol) {
+  margin: 0.875rem 0;
+  padding: 0;
+  list-style: none;
+}
+.job-prose li {
+  position: relative;
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+.job-prose :is(li > ul, li > ol) {
+  margin: 0.5rem 0;
+}
+/* Loose lists (blank lines between items) wrap each item in a <p>, which
+   would otherwise inherit full paragraph spacing inside the bullet. */
+.job-prose li p { margin: 0.375rem 0; }
+.job-prose li > p:first-child { margin-top: 0; }
+.job-prose li > p:last-child { margin-bottom: 0; }
+
+/* Markers are drawn rather than inherited so bullet size, color and optical
+   alignment stay identical across nesting levels and both themes. */
+.job-prose ul > li::before {
+  content: "";
+  position: absolute;
+  left: 0.3125rem;
+  top: 0.6875rem;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 9999px;
+  background: var(--color-brand-500);
+}
+.job-prose ul ul > li::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--color-brand-500);
+}
+.job-prose ol {
+  counter-reset: job-prose-ol;
+}
+.job-prose ol > li {
+  counter-increment: job-prose-ol;
+}
+.job-prose ol > li::before {
+  content: counter(job-prose-ol) ".";
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.85;
+  color: var(--color-brand-600);
+}
+.dark .job-prose ol > li::before { color: var(--color-brand-400); }
+
+.job-prose blockquote {
+  margin: 1.25rem 0;
+  padding: 0.125rem 0 0.125rem 1rem;
+  border-left: 2px solid var(--color-surface-200);
+  color: var(--color-surface-500);
+}
+.dark .job-prose blockquote {
+  border-left-color: var(--color-surface-700);
+  color: var(--color-surface-400);
+}
+
+.job-prose hr {
+  margin: 1.75rem 0;
+  border: 0;
+  border-top: 1px solid var(--color-surface-200);
+}
+.dark .job-prose hr { border-top-color: var(--color-surface-800); }
+
+.job-prose code {
+  padding: 0.125em 0.375em;
+  border-radius: 0.25rem;
+  background: var(--color-surface-100);
+  border: 1px solid var(--color-surface-200);
+  font-size: 0.875em;
+  color: var(--color-surface-800);
+}
+.dark .job-prose code {
+  background: var(--color-surface-800);
+  border-color: var(--color-surface-700);
+  color: var(--color-surface-200);
+}
+
+.job-prose pre {
+  margin: 1.25rem 0;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--color-surface-50);
+  border: 1px solid var(--color-surface-200);
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+.dark .job-prose pre {
+  background: var(--color-surface-900);
+  border-color: var(--color-surface-800);
+}
+.job-prose pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+  color: inherit;
+}
+
+.job-prose table {
+  display: block;
+  overflow-x: auto;
+  width: 100%;
+  margin: 1.25rem 0;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.job-prose :is(th, td) {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-surface-200);
+  text-align: left;
+}
+.job-prose th {
+  font-weight: 600;
+  background: var(--color-surface-50);
+  color: var(--color-surface-900);
+}
+.dark .job-prose :is(th, td) { border-color: var(--color-surface-800); }
+.dark .job-prose th {
+  background: var(--color-surface-900);
+  color: var(--color-surface-100);
+}
+
+.job-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+
+/* Dense: chat bubbles and other tight containers. */
+.job-prose-dense {
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+.job-prose-dense p { margin: 0.625rem 0; }
+.job-prose-dense :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.125rem 0 0.4375rem;
+  font-size: 0.875rem;
+}
+.job-prose-dense :is(ul, ol) { margin: 0.625rem 0; }
+.job-prose-dense li { margin: 0.3125rem 0; }
+.job-prose-dense ul > li::before { top: 0.5625rem; }
+.job-prose-dense ol > li::before { line-height: 1.75; }
+.job-prose-dense :is(pre, blockquote, table) { margin: 0.875rem 0; }
+.job-prose-dense hr { margin: 1.125rem 0; }
+
+/* ── Premium fade-in animations (Linear-style) ─────────── */
+
+/* Hero stagger: plays immediately on load with delay offsets */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in-scale {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(32px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Base class — elements start invisible */
+.hero-animate {
+  opacity: 0;
+  animation: fade-in-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hero-animate-scale {
+  opacity: 0;
+  animation: fade-in-scale 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Stagger delays */
+.hero-delay-1 { animation-delay: 0ms; }
+.hero-delay-2 { animation-delay: 100ms; }
+.hero-delay-3 { animation-delay: 200ms; }
+.hero-delay-4 { animation-delay: 340ms; }
+.hero-delay-5 { animation-delay: 500ms; }
+
+/* Scroll-triggered: starts hidden, revealed by IntersectionObserver */
+.scroll-fade {
+  opacity: 0;
+  transform: translateY(28px);
+  filter: blur(4px);
+  transition:
+    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-fade.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0px);
+}
+
+/* Staggered children inside a scroll-fade container */
+.scroll-fade .stagger-child {
+  opacity: 0;
+  transform: translateY(20px);
+  filter: blur(3px);
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-fade.is-visible .stagger-child:nth-child(1) { opacity: 1; transform: translateY(0); filter: blur(0px); transition-delay: 0ms; }
+.scroll-fade.is-visible .stagger-child:nth-child(2) { opacity: 1; transform: translateY(0); filter: blur(0px); transition-delay: 80ms; }
+.scroll-fade.is-visible .stagger-child:nth-child(3) { opacity: 1; transform: translateY(0); filter: blur(0px); transition-delay: 160ms; }
+.scroll-fade.is-visible .stagger-child:nth-child(4) { opacity: 1; transform: translateY(0); filter: blur(0px); transition-delay: 240ms; }
+.scroll-fade.is-visible .stagger-child:nth-child(5) { opacity: 1; transform: translateY(0); filter: blur(0px); transition-delay: 320ms; }
+.scroll-fade.is-visible .stagger-child:nth-child(6) { opacity: 1; transform: translateY(0); filter: blur(0px); transition-delay: 400ms; }
+/* Children past the staggered six reveal together, so long lists stay visible. */
+.scroll-fade.is-visible .stagger-child:nth-child(n + 7) { opacity: 1; transform: translateY(0); filter: blur(0px); transition-delay: 480ms; }
+
+/* ── Bento card subtle border-glow (Supabase-style) ───── */
+.bento-card {
+  background: oklch(98.5% 0.002 264);
+  border: 1px solid oklch(93.0% 0.006 264);
+}
+
+.dark .bento-card {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0) 100%),
+    #0c0c0f;
+  border: none;
+}
+
+/* ── Tech stack cards (Linear-style premium) ──────────── */
+.tech-card {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%),
+    rgba(12, 12, 15, 0.8);
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.tech-card:hover {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%),
+    rgba(12, 12, 15, 0.8);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.06),
+    0 8px 40px -12px rgba(0,0,0,0.5);
+}
+
+.tech-card-border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.03) 40%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  transition: background 0.3s ease;
+}
+
+.tech-card:hover .tech-card-border {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.05) 40%,
+    rgba(255, 255, 255, 0.01) 100%
+  );
+}
+
+.bento-card::before {
+  content: none; /* hidden in light mode */
+}
+
+.dark .bento-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.02) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.bento-card:hover {
+  background: oklch(96.5% 0.004 264);
+  border-color: oklch(87.0% 0.008 264);
+}
+
+.dark .bento-card:hover {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.005) 100%),
+    #0c0c0f;
+}
+
+/* ── How-it-works step number gradients ─────────────── */
+.how-step-number {
+  background: linear-gradient(135deg, var(--color-brand-300), var(--color-brand-500));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.how-step-number-accent {
+  background: linear-gradient(135deg, var(--color-accent-300), var(--color-accent-500));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.how-step-number-success {
+  background: linear-gradient(135deg, var(--color-success-300), var(--color-success-500));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Pipeline view premium touches ──────────────────── */
+
+/* Hide scrollbar but keep functionality (for horizontal-scroll navs) */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Thin visible scrollbar for scrollable panels */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-surface-300) transparent;
+}
+.dark .scrollbar-thin {
+  scrollbar-color: var(--color-surface-600) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: var(--color-surface-300);
+  border-radius: 3px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: var(--color-surface-400);
+}
+.dark .scrollbar-thin::-webkit-scrollbar-thumb {
+  background: var(--color-surface-600);
+}
+.dark .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: var(--color-surface-500);
+}
+
+/* Smooth candidate card highlight on selection */
+.pipeline-candidate-card {
+  position: relative;
+  transition: all 0.15s ease;
+}
+
+.pipeline-candidate-card::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px var(--color-brand-200);
+  transition: opacity 0.15s ease;
+}
+
+.pipeline-candidate-card:hover::after {
+  opacity: 0.4;
+}
+
+/* Pipeline status dot subtle pulse on active tab */
+@keyframes pipeline-dot-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Rendered markdown inside a career site (the career page and the premium job
+   page) follows the site's own palette rather than the app's surface ramp.
+   Lives here rather than in CareerSiteRenderer so the premium job page — which
+   renders no career sections — gets the same treatment. */
+.cs .cs-prose .job-prose { color: var(--cs-muted); font-size: 1.0625rem; }
+.cs .cs-prose .job-prose :is(h1, h2, h3, h4, h5, h6),
+.cs .cs-prose .job-prose strong { color: var(--cs-text); }
+.cs .cs-prose .job-prose a { color: var(--cs-accent); text-decoration-color: var(--cs-accent-ring); }
+.cs .cs-prose .job-prose a:hover { color: var(--cs-accent); }
+.cs .cs-prose .job-prose ul > li::before { background: var(--cs-accent); }
+.cs .cs-prose .job-prose ol > li::before { color: var(--cs-accent); }
+
+/* ---------------------------------------------------------------------------
+   Job description editor (MarkdownEditor.vue)
+
+   The editable area borrows `.job-prose` so what a recruiter sees while
+   writing is what the public page will show. The overrides below are only
+   what makes a document read as a form field: input-coloured text, padding,
+   a minimum height that tracks the `rows` a textarea would have had, and a
+   placeholder. */
+.markdown-editor-content {
+  --markdown-editor-min-rows: 8;
+  min-height: calc(var(--markdown-editor-min-rows) * 1.7 * 0.9375rem + 1.5rem);
+  padding: 0.75rem 1rem;
+  outline: none;
+  color: var(--color-surface-900);
+  cursor: text;
+}
+.dark .markdown-editor-content {
+  color: var(--color-surface-100);
+}
+.markdown-editor-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-surface-400);
+}
+/* A paragraph is the natural unit while typing; the reading rhythm of the
+   public page would put too much air between lines being written. */
+.markdown-editor-content p { margin: 0.5rem 0; }
+.markdown-editor-content :is(h1, h2, h3) { margin: 1.125rem 0 0.375rem; }
+.markdown-editor-content :is(ul, ol) { margin: 0.5rem 0; }
+.markdown-editor-content li { margin: 0.25rem 0; }
+
+.markdown-editor-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-surface-500);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.markdown-editor-tool:hover {
+  background: var(--color-surface-100);
+  color: var(--color-surface-900);
+}
+.markdown-editor-tool.is-active {
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+}
+.dark .markdown-editor-tool { color: var(--color-surface-400); }
+.dark .markdown-editor-tool:hover {
+  background: var(--color-surface-800);
+  color: var(--color-surface-100);
+}
+.dark .markdown-editor-tool.is-active {
+  background: color-mix(in oklch, var(--color-brand-500) 18%, transparent);
+  color: var(--color-brand-300);
+}

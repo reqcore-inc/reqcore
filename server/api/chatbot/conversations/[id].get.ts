@@ -1,0 +1,54 @@
+import { and, asc, eq } from 'drizzle-orm'
+import { z } from 'zod'
+import { chatbotConversation, chatbotMessage } from '../../../database/schema'
+import { requireChatbotAccess } from '../../../utils/chatbotAccess'
+import { toConversationSummary } from '../../../utils/chatbotConversation'
+import type {
+  ChatbotAttachment,
+  ChatbotConversationDetail,
+  ChatbotMessage,
+  ChatbotSource,
+  ChatbotToolCall,
+} from '../../../../shared/chatbot'
+
+/**
+ * GET /api/chatbot/conversations/[id] — load a conversation and its messages.
+ */
+export default defineEventHandler(async (event): Promise<{ conversation: ChatbotConversationDetail }> => {
+  const session = await requireChatbotAccess(event)
+  const orgId = session.session.activeOrganizationId
+  const userId = session.user.id
+  const { id } = await getValidatedRouterParams(event, z.object({ id: z.string().uuid() }).parse)
+
+  const conv = await db.query.chatbotConversation.findFirst({
+    where: and(
+      eq(chatbotConversation.id, id),
+      eq(chatbotConversation.organizationId, orgId),
+      eq(chatbotConversation.userId, userId),
+    ),
+  })
+  if (!conv) throw createError({ statusCode: 404, statusMessage: 'Conversation not found.' })
+
+  const rows = await db.query.chatbotMessage.findMany({
+    where: eq(chatbotMessage.conversationId, conv.id),
+    orderBy: [asc(chatbotMessage.createdAt)],
+  })
+
+  const messages: ChatbotMessage[] = rows.map((m) => ({
+    id: m.id,
+    role: m.role,
+    content: m.content,
+    reasoning: m.reasoning ?? undefined,
+    toolCalls: (m.toolCalls as ChatbotToolCall[] | null) ?? undefined,
+    sources: (m.sources as ChatbotSource[] | null) ?? undefined,
+    attachments: (m.attachments as ChatbotAttachment[] | null) ?? undefined,
+    createdAt: m.createdAt.getTime(),
+  }))
+
+  return {
+    conversation: {
+      ...toConversationSummary(conv),
+      messages,
+    },
+  }
+})

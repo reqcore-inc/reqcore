@@ -1,0 +1,387 @@
+{
+  "common": {
+    "language": "Idioma",
+    "selectLanguage": "Seleccionar idioma",
+    "save": "Guardar",
+    "cancel": "Cancelar"
+  },
+  "home": {
+    "nav": {
+      "features": "Características",
+      "pricing": "Precios",
+      "openPositions": "Posiciones abiertas",
+      "roadmap": "Hoja de ruta",
+      "blog": "Blog",
+      "github": "GitHub",
+      "dashboard": "Panel de control",
+      "logIn": "Iniciar sesión",
+      "signUp": "Registrarse"
+    },
+    "badge": "Hosted ATS for modern hiring teams",
+    "hero": {
+      "titleLine1": "Hiring software",
+      "titleHighlight": "that starts free.",
+      "subtitle": "Track your first role in Reqcore with 1 active job and 300 applicants free. Upgrade only when your hiring pipeline grows.",
+      "goToDashboard": "Ir al panel",
+      "signIn": "Iniciar sesión",
+      "createAccount": "Crear cuenta",
+      "ctaDemo": "Probar demo en vivo",
+      "ctaStart": "Start free",
+      "hint": "Try the demo with sample data, no sign-up needed"
+    },
+    "pillars": {
+      "yourData": {
+        "label": "One free active job",
+        "desc": "Run a real hiring process before you pay. No credit card needed."
+      },
+      "auditable": {
+        "label": "300 applicants included",
+        "desc": "Enough room to test sourcing, screening, and pipeline flow on a real role."
+      },
+      "unlimitedSeats": {
+        "label": "Puestos ilimitados",
+        "desc": "Add your hiring team without turning every collaborator into another seat charge."
+      }
+    },
+    "footer": {
+      "source": "Pricing",
+      "tagline": "Reqcore — applicant tracking that starts free"
+    }
+  },
+  "retention": {
+    "title": "Privacidad y retención",
+    "description": "Configura los avisos de privacidad y elimina automáticamente los datos de candidatos al finalizar el período de retención.",
+    "policy": {
+      "title": "Política de retención",
+      "description": "Se calcula desde la actividad más reciente del proceso de selección.",
+      "enable": "Activar la retención automática",
+      "enableHelp": "Los candidatos vencidos pasan a cuarentena antes del borrado definitivo. Los datos existentes reciben primero un período de revisión.",
+      "months": "Período de retención (meses)",
+      "quarantineDays": "Período de cuarentena (días)",
+      "quarantineHelp": "Período recuperable antes del borrado definitivo."
+    },
+    "privacy": {
+      "title": "Aviso de privacidad del formulario",
+      "description": "Se muestra a los candidatos en el formulario público de solicitud.",
+      "url": "URL de la política de privacidad",
+      "email": "Correo de contacto de privacidad",
+      "text": "Texto del aviso (opcional)",
+      "defaultNotice": "{organization} trata la información que envías para evaluar y responder a tu candidatura. La casilla solo confirma que se mostró este aviso; no constituye consentimiento para el tratamiento.",
+      "defaultNoticeFallback": "{organization} trata la información que envías para evaluar y responder a tu candidatura. {organization} debe indicar la base jurídica exacta y los criterios de conservación; ponte en contacto con la organización si esa información no figura aquí o en la oferta de empleo.",
+      "thisOrganization": "esta organización",
+      "policyLink": "Política de privacidad",
+      "contactLabel": "Contacto"
+    },
+    "save": {
+      "button": "Guardar cambios",
+      "saving": "Guardando…",
+      "saved": "¡Guardado!",
+      "permission": "Solo administradores y propietarios pueden cambiar esta configuración."
+    },
+    "review": {
+      "title": "Próximas eliminaciones",
+      "description": "Candidatos próximos a vencer, en cuarentena o exentos.",
+      "instanceDisabled": "El administrador de la instancia ha pausado la limpieza automática. Las políticas y los datos de revisión no cambian.",
+      "loading": "Cargando…",
+      "empty": "Nada que revisar. Ningún candidato se acerca a su límite de retención.",
+      "expires": "Vence el {date}",
+      "erases": "Se elimina el {date}",
+      "exemptUntil": "Exento hasta el {date}"
+    },
+    "status": {
+      "expiring": "Próximo a vencer",
+      "expired": "Vencido",
+      "quarantined": "En cuarentena",
+      "exempt": "Exento"
+    },
+    "actions": {
+      "export": "Exportar datos",
+      "restore": "Restaurar",
+      "hold": "Añadir retención legal",
+      "clearHold": "Quitar retención legal",
+      "erase": "Eliminar ahora",
+      "holdPrompt": "Motivo de la retención legal (por ejemplo, un litigio activo):",
+      "eraseConfirm": "Esto elimina definitivamente a {name} y todos sus datos, y no se puede deshacer. Escribe el nombre completo del candidato para confirmar:"
+    },
+    "errors": {
+      "save": "No se pudo guardar la configuración",
+      "restore": "No se pudo restaurar el candidato",
+      "hold": "No se pudo añadir la retención legal",
+      "clearHold": "No se pudo quitar la retención legal",
+      "erase": "No se pudo eliminar el candidato",
+      "eraseNameMismatch": "El nombre no coincide. No se eliminó el candidato."
+    }
+  },
+  "career": {
+    "eyebrow": "Empleo",
+    "metaTitle": "{name} — Empleo",
+    "openRoles": "Vacantes abiertas",
+    "headlineWithName": "Vacantes abiertas en {name}",
+    "openRolesCount": "{count} vacante abierta | {count} vacantes abiertas",
+    "filteredOf": "{shown} de {total}",
+    "totalCount": "{total} en total",
+    "searchPlaceholder": "Buscar vacantes",
+    "allLocations": "Todas las ubicaciones",
+    "allTypes": "Todos los tipos",
+    "clear": "Limpiar",
+    "emptyTitle": "No hay vacantes abiertas",
+    "emptyBody": "No hay vacantes abiertas en este momento. Vuelve pronto.",
+    "noMatchesTitle": "Ninguna vacante coincide con tus filtros",
+    "clearFilters": "Limpiar filtros",
+    "notFoundTitle": "Página de empleo no disponible",
+    "notFoundBody": "Esta empresa no tiene una página de empleo pública en este momento.",
+    "offlineTitle": "{name} no está aceptando solicitudes en este momento",
+    "offlineBody": "Vuelve a consultar más tarde.",
+    "posted": "Publicado el {date}",
+    "poweredBy": "Con tecnología de",
+    "readFullDescription": "Leer la descripción completa",
+    "showLess": "Mostrar menos",
+    "type": {
+      "full_time": "Tiempo completo",
+      "part_time": "Medio tiempo",
+      "contract": "Por contrato",
+      "internship": "Prácticas"
+    },
+    "experience": {
+      "junior": "Junior",
+      "mid": "Nivel medio",
+      "senior": "Senior",
+      "lead": "Líder"
+    },
+    "remote": {
+      "remote": "Remoto",
+      "hybrid": "Híbrido",
+      "onsite": "Presencial"
+    }
+  },
+  "jobs": {
+    "list": {
+      "metaTitle": "Vacantes abiertas — Bolsa de empleo",
+      "metaDescription": "Explora las vacantes abiertas en Reqcore y postúlate directamente. Encuentra tu próxima oportunidad profesional con empresas que valoran la transparencia.",
+      "ogTitle": "Vacantes abiertas — Bolsa de empleo de Reqcore",
+      "ogDescription": "Explora las vacantes abiertas y postúlate directamente. Con el respaldo del ATS de código abierto que realmente es tuyo.",
+      "twitterDescription": "Explora las vacantes abiertas y postúlate directamente.",
+      "title": "Vacantes abiertas",
+      "subtitle": "Explora nuestras vacantes actuales y encuentra tu próxima oportunidad.",
+      "searchPlaceholder": "Buscar vacantes por título o ubicación…",
+      "allTypes": "Todos los tipos",
+      "loading": "Cargando vacantes…",
+      "errorLoad": "No se pudieron cargar las vacantes. Inténtalo de nuevo.",
+      "retry": "Reintentar",
+      "emptyTitle": "No hay vacantes abiertas",
+      "emptyFiltered": "Ninguna vacante coincide con tus filtros actuales. Prueba a ajustar tu búsqueda.",
+      "emptyDefault": "No hay vacantes abiertas en este momento. ¡Vuelve pronto!",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "pageOf": "Página {page} de {total}",
+      "totalCount": "{count} vacante abierta | {count} vacantes abiertas"
+    },
+    "detail": {
+      "metaTitleFallback": "Detalles de la vacante",
+      "metaDescriptionFallback": "Consulta los detalles de la vacante y postúlate",
+      "hiringNow": "Contratando ahora",
+      "metaApplyFor": "Postúlate para",
+      "metaAt": "en",
+      "metaIn": "en",
+      "notFoundTitle": "Vacante no encontrada",
+      "notFoundBody": "Es posible que esta vacante ya no esté disponible o no esté aceptando solicitudes.",
+      "browseAll": "Ver todas las vacantes",
+      "allPositions": "Todas las vacantes",
+      "negotiable": "Negociable",
+      "postedOn": "Publicado el {date}",
+      "applyNow": "Postúlate ahora",
+      "applyTime": "Toma solo unos minutos · No requiere cuenta",
+      "seeAllRoles": "Ver todas las vacantes abiertas en {name}",
+      "careerPageTitle": "Trabaja en {name}",
+      "careerPageDescription": "Visita la página de empleo de la empresa y consulta todas las vacantes",
+      "companyLogoAlt": "Logotipo de {name}",
+      "aboutRole": "Sobre esta vacante",
+      "questionsTitle": "Preguntas de la solicitud",
+      "questionsIntro": "Se te pedirá responder {count} pregunta adicional al postularte. | Se te pedirá responder {count} preguntas adicionales al postularte.",
+      "required": "Obligatorio",
+      "readyTitle": "¿Listo para postularte?",
+      "readyBody": "Envía tu solicitud en solo unos minutos.",
+      "applyForPosition": "Postúlate para esta vacante"
+    },
+    "apply": {
+      "metaApplyPrefix": "Postulación",
+      "metaTitleFallback": "Postúlate",
+      "metaDescriptionFallback": "Envía tu solicitud",
+      "notFoundTitle": "Vacante no encontrada",
+      "notFoundBody": "Es posible que esta vacante ya se haya cubierto o ya no acepte solicitudes.",
+      "backHome": "Volver al inicio",
+      "backToDetails": "Volver a los detalles de la vacante",
+      "genericError": "Algo salió mal. Inténtalo de nuevo.",
+      "validation": {
+        "firstNameRequired": "El nombre es obligatorio",
+        "lastNameRequired": "El apellido es obligatorio",
+        "emailRequired": "El correo electrónico es obligatorio",
+        "emailInvalid": "Dirección de correo no válida",
+        "phoneRequired": "El número de teléfono es obligatorio",
+        "resumeRequired": "El currículum es obligatorio",
+        "coverLetterRequired": "La carta de presentación es obligatoria",
+        "coverLetterTooLong": "La carta de presentación debe tener como máximo 10.000 caracteres.",
+        "fileTooLarge": "El archivo es demasiado grande. Máximo {max} MB.",
+        "fieldRequired": "Este campo es obligatorio",
+        "answerTooLong": "La respuesta debe tener {max} caracteres o menos.",
+        "rankingIncomplete": "Ordena cada elemento una sola vez."
+      },
+      "errors": {
+        "field_required": "{field} es obligatorio.",
+        "field_too_long": "{field} debe tener {max} caracteres o menos.",
+        "field_invalid": "{field} no es válido.",
+        "email_invalid": "Introduce una dirección de correo electrónico válida.",
+        "privacy_not_accepted": "Confirma que has leído el aviso de privacidad antes de postularte.",
+        "answer_too_long": "Una de tus respuestas es demasiado larga. Máximo {max} caracteres.",
+        "question_answer_too_long": "Tu respuesta a «{question}» es demasiado larga. Máximo {max} caracteres.",
+        "too_many_selections": "Has seleccionado demasiadas opciones. Máximo {max}.",
+        "too_many_answers": "Se enviaron demasiadas respuestas.",
+        "no_form_data": "No pudimos leer tu envío. Inténtalo de nuevo.",
+        "invalid_responses_format": "No pudimos leer tus respuestas. Inténtalo de nuevo.",
+        "job_not_open": "Esta posición ya no acepta candidaturas.",
+        "phone_required": "El número de teléfono es obligatorio para esta posición.",
+        "resume_required": "El CV es obligatorio para esta posición.",
+        "cover_letter_required": "La carta de presentación es obligatoria para esta posición.",
+        "open_applications_closed": "Esta empresa no acepta candidaturas espontáneas en este momento.",
+        "talent_bank_opt_in_required": "Una candidatura espontánea solo puede conservarse con tu consentimiento, así que debes marcar esta casilla.",
+        "missing_required_answers": "Faltan respuestas obligatorias: {questions}",
+        "file_too_large": "Archivo demasiado grande. Máximo {maxMb} MB.",
+        "invalid_file_type": "Tipo de archivo no admitido. Permitidos: PDF, DOC, DOCX.",
+        "invalid_resume_file_type": "Tipo de archivo de CV no admitido. Permitidos: PDF, DOC, DOCX.",
+        "already_applied": "Ya te has postulado a esta posición.",
+        "document_limit_reached": "Límite de documentos alcanzado. Máximo {max} documentos.",
+        "resume_upload_failed": "No pudimos subir tu CV. Inténtalo de nuevo.",
+        "rate_limited": "Se han enviado demasiadas candidaturas. Inténtalo de nuevo más tarde.",
+        "invalid_ranking": "Ordena cada elemento una sola vez en «{question}»."
+      },
+      "unsavedWarning": "No has terminado tu candidatura. Si sales de esta página, perderás tus respuestas.",
+      "draft": {
+        "saveForLater": "Guardar y continuar más tarde",
+        "saveNow": "Guardar ahora",
+        "saving": "Guardando…",
+        "savedAt": "Borrador guardado a las {time}. Los cambios se guardan automáticamente.",
+        "saveError": "No se pudo guardar ahora. Lo intentaremos de nuevo mientras escribes.",
+        "saveFailed": "No se pudo guardar la solicitud. Inténtalo de nuevo.",
+        "emailNeeded": "Introduce tu correo para que te enviemos un enlace a tu solicitud.",
+        "noticeCreated": "Guardado. Hemos enviado un enlace a {email} para que continúes en cualquier dispositivo. A partir de ahora tus cambios, incluidos los archivos, se guardan automáticamente. No se envía nada hasta que lo presentes.",
+        "noticeEmailed": "Ya hay una solicitud guardada para {email}. Te hemos enviado el enlace.",
+        "noticeRestored": "Bienvenido de nuevo. Tu solicitud guardada está cargada y los cambios se guardan automáticamente.",
+        "noticeExpired": "Ese enlace ha caducado. Introduce tu correo y elige «Guardar y continuar más tarde» para recibir uno nuevo.",
+        "noticeClosed": "Ya no se aceptan solicitudes, así que tu borrador no puede enviarse.",
+        "fileKept": "Guardado con tu borrador",
+        "uploadFailed": "No se pudo guardar este archivo con el borrador. Se enviará igualmente al presentar.",
+        "noticeGone": "Ya has presentado esta solicitud o el borrador se ha eliminado. Busca en tu correo de confirmación el enlace para verla o actualizarla."
+      }
+    },
+    "confirmation": {
+      "metaTitle": "Solicitud enviada",
+      "title": "Solicitud recibida",
+      "thanksWithTitle": "Gracias por postularte a {title}. El equipo de contratación ya tiene tus datos.",
+      "thanksPlain": "Gracias por postularte. El equipo de contratación ya tiene tus datos.",
+      "received": "Enviada correctamente",
+      "backToCareerPage": "Volver a empleos en {name}",
+      "browseMore": "Ver más vacantes",
+      "backHome": "Volver al inicio"
+    },
+    "form": {
+      "cardTitle": "Tu solicitud",
+      "requiredHint": "Los campos marcados con {mark} son obligatorios.",
+      "firstName": "Nombre",
+      "firstNamePlaceholder": "Ana",
+      "lastName": "Apellido",
+      "lastNamePlaceholder": "García",
+      "email": "Correo electrónico",
+      "emailPlaceholder": "tu{'@'}ejemplo.com",
+      "phone": "Teléfono",
+      "optional": "(opcional)",
+      "phonePlaceholder": "+34 600 123 456",
+      "resume": "Currículum",
+      "resumeHelp": "PDF, DOC o DOCX — máx. {max} MB",
+      "change": "Cambiar",
+      "chooseFile": "Elegir archivo",
+      "coverLetter": "Carta de presentación",
+      "coverLetterPlaceholder": "Cuéntanos por qué te interesa este puesto…",
+      "coverLetterMax": "Máximo 10.000 caracteres.",
+      "additionalQuestions": "Preguntas adicionales",
+      "submit": "Enviar solicitud",
+      "submitting": "Enviando…",
+      "confidential": "Tu información se mantiene confidencial.",
+      "conditionalHint": "Se muestra cuando «{question}» coincide"
+    },
+    "question": {
+      "selectOption": "Selecciona una opción…",
+      "yes": "Sí",
+      "chooseFileHint": "Elegir archivo (PDF, DOC, DOCX — máx. {max} MB)",
+      "urlPlaceholder": "https://…",
+      "charactersLeft": "Quedan {count} caracteres | Queda {count} carácter | Quedan {count} caracteres",
+      "rankingHint": "Ordena los elementos, el más importante arriba. Arrástralos o usa los botones de flecha.",
+      "rankingListLabel": "Tu orden",
+      "rankingPosition": "Posición {position} de {total}:",
+      "rankingMoveUp": "Subir «{item}»",
+      "rankingMoveDown": "Bajar «{item}»",
+      "rankingDrag": "Arrastra para reordenar",
+      "rankingKeepOrder": "Usar este orden",
+      "rankingDone": "Orden guardado así",
+      "rankingClear": "Borrar orden",
+      "rankingMoved": "«{item}» movido a la posición {position} de {total}",
+      "rankingConfirmed": "Orden establecido como se muestra",
+      "rankingCleared": "Orden borrado"
+    },
+    "manage": {
+      "withdrawTitle": "Retirar tu solicitud",
+      "withdrawBody": "{organization} dejará de tenerla en cuenta. No se puede deshacer; para volver a participar tendrías que presentar una nueva solicitud.",
+      "withdrawButton": "Retirar",
+      "withdrawReason": "¿Quieres contarles algo?",
+      "withdrawConfirm": "Sí, retirar mi solicitud",
+      "withdrawCancel": "Mantenerla",
+      "withdrawFailed": "No se pudo retirar la solicitud. Inténtalo de nuevo.",
+      "withdrawnOn": "Retiraste esta solicitud el {date}."
+    }
+  },
+  "dashboard": {
+    "questionForm": {
+      "conditionLabel": "Mostrar esta pregunta",
+      "conditionAlways": "Siempre",
+      "conditionWhen": "Solo cuando «{question}» se responde con…",
+      "conditionAnswerIs": "…alguna de estas respuestas:",
+      "conditionTicked": "Marcada",
+      "conditionUnticked": "Sin marcar",
+      "errConditionValue": "Elige al menos una respuesta que muestre esta pregunta.",
+      "rankingItems": "Elementos para ordenar",
+      "rankingItemsHelp": "Los candidatos ordenan todos los elementos, del más al menos importante.",
+      "phRankingItem": "Elemento {n}",
+      "addRankingItem": "Añadir elemento",
+      "removeOption": "Quitar elemento {n}",
+      "errRankingMin": "Añade al menos {min} elementos.",
+      "errRankingMax": "Un orden de prioridad puede tener como máximo {max} elementos."
+    },
+    "applicationBuilder": {
+      "conditional": "Condicional"
+    },
+    "applications": {
+      "detail": {
+        "withdrawnByApplicant": "Retirada por el solicitante"
+      }
+    },
+    "questionTypes": {
+      "ranking": "Orden de prioridad"
+    },
+    "revisions": {
+      "before": "Antes",
+      "after": "Después"
+    }
+  },
+  "uploadLimit": {
+    "settings": {
+      "title": "Tamaño de archivo para candidatos",
+      "description": "El archivo más grande que un candidato puede adjuntar (CV y preguntas de archivo).",
+      "label": "Tamaño máximo de archivo",
+      "help": "Entre {min} y {max} MB. Predeterminado: {default} MB.",
+      "freeHelp": "El plan gratuito permite hasta {default} MB. Mejora tu plan para fijar hasta 100 MB.",
+      "invalid": "Introduce un número entero entre {min} y {max}.",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "saveError": "No se pudo guardar el ajuste. Inténtalo de nuevo."
+    }
+  }
+}

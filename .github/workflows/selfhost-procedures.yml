@@ -1,0 +1,291 @@
+name: Self-Host Procedures
+
+# The backup/restore drill.
+#
+# A backup you have never restored is not a backup — it is an untested
+# assumption with a filename. Every part of this can pass while the archive is
+# useless: pg_dump can exit 0 having written nothing, object storage can be
+# silently skipped, the restore can leave a half-merged schema that answers
+# /api/ready while being wrong. The only thing that proves an archive is a
+# backup is putting the data back and checking it.
+#
+# Every step invokes a `reqcorectl` subcommand — the same commands in
+# SELF-HOSTING.md. That is the point: the runbook cannot drift from what was
+# tested, because they are the same program. A document decays silently between
+# releases; this fails the build.
+#
+# Runs on every PR and main push that touches the restore path, plus a weekly
+# run on main. The weekly run is the backstop for what the path filter cannot
+# see: a change elsewhere in the repo, or a floating base image (postgres,
+# minio) quietly breaking restore. It used to run nightly and on every release
+# as well; nightly re-tested an unchanged main 6 days out of 7, and a release
+# is a commit main has already been drilled on (release-verification.yml
+# smoke-tests the published image itself).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "reqcorectl"
+      - "docker-compose.production.yml"
+      - "Dockerfile"
+      - "setup.sh"
+      - "package-lock.json"
+      - "server/database/**"
+      - "server/scripts/seed.ts"
+      - "server/scripts/seed-data/**"
+      - "scripts/ci/**"
+      - ".github/workflows/selfhost-procedures.yml"
+  pull_request:
+    paths:
+      - "reqcorectl"
+      - "docker-compose.production.yml"
+      - "Dockerfile"
+      - "setup.sh"
+      - "package-lock.json"
+      - "server/database/**"
+      - "server/scripts/seed.ts"
+      - "server/scripts/seed-data/**"
+      - "scripts/ci/**"
+      - ".github/workflows/selfhost-procedures.yml"
+  schedule:
+    # Mondays 04:17 UTC — off the hour, so it does not contend with everyone
+    # else's scheduled jobs for runners.
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: selfhost-procedures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backup-restore-drill:
+    name: Backup / restore drill
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 45
+
+    env:
+      # Local tag. The drill must test the image built from this commit, not
+      # whatever is currently on GHCR — otherwise a change that breaks restore
+      # passes CI and ships.
+      REQCORE_VERSION: ci-drill
+      COMPOSE: docker-compose.production.yml
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Layer cache on a sticky disk; the default builder from here on.
+      - name: Set up Docker builder (Blacksmith layer cache)
+        uses: useblacksmith/setup-docker-builder@v2
+        with:
+          cache-key: Dockerfile-linux/amd64
+
+      - name: Build the image under test
+        run: |
+          set -euo pipefail
+          # Tagged with the name the compose file resolves from REQCORE_VERSION,
+          # so compose finds it locally and never reaches for the registry.
+          # --load: the Blacksmith builder keeps results in its own store
+          # unless told to hand the image to the Docker daemon.
+          docker build --load -t "ghcr.io/reqcore-inc/reqcore:${REQCORE_VERSION}" \
+            --build-arg GIT_SHA="${GITHUB_SHA}" .
+
+      - name: Generate .env via setup.sh
+        run: |
+          set -euo pipefail
+          chmod +x ./setup.sh ./reqcorectl
+          REQCORE_VERSION="${REQCORE_VERSION}" ./setup.sh
+          grep '^REQCORE_VERSION=' .env
+
+      - name: Start the stack
+        run: docker compose -f "$COMPOSE" up -d
+
+      - name: Wait for readiness
+        run: |
+          set -euo pipefail
+          for i in $(seq 100); do
+            if curl -fsS http://localhost:3000/api/ready >/dev/null 2>&1; then
+              echo "✅ ready after $((i * 3))s"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "❌ never became ready"
+          curl -sS -i http://localhost:3000/api/ready || true
+          docker compose -f "$COMPOSE" logs app --tail=200
+          exit 1
+
+      # ── Real data, not an empty database ──
+      # A restore drill against an empty schema proves only that the schema
+      # restores. What has to survive is candidates, applications and the
+      # uploaded documents in object storage — the last of which lives outside
+      # Postgres entirely and is the part a database-only backup loses.
+      - name: Seed demo data
+        run: docker compose -f "$COMPOSE" exec -T app npm run db:seed
+
+      # The demo seed stops at the database — it is the hosted demo's dataset and
+      # has no business writing into object storage. So the documents the drill
+      # exists to protect are attached here instead, as rows plus the matching
+      # objects, in the storage-key shape the upload endpoint produces.
+      - name: Attach documents to seeded candidates
+        run: ./scripts/ci/drill-seed-documents.sh
+
+      - name: Record pre-backup state
+        id: before
+        run: |
+          set -euo pipefail
+          ./scripts/ci/drill-state.sh > /tmp/before.txt
+          cat /tmp/before.txt
+          # Guard the guard: if the seed produced nothing, every later
+          # assertion would compare zero against zero and pass vacuously.
+          candidates=$(grep '^candidates=' /tmp/before.txt | cut -d= -f2)
+          documents=$(grep '^documents=' /tmp/before.txt | cut -d= -f2)
+          objects=$(grep '^objects=' /tmp/before.txt | cut -d= -f2)
+          [ "$candidates" -gt 0 ] || { echo "❌ no candidates seeded — the drill would prove nothing"; exit 1; }
+          [ "$documents" -gt 0 ] || { echo "❌ no document rows — the objects below would be unreferenced"; exit 1; }
+          [ "$objects" -gt 0 ] || { echo "❌ no objects in storage — the drill would not cover documents"; exit 1; }
+
+      - name: Back up
+        run: ./reqcorectl backup
+
+      - name: Verify the archive is self-describing
+        run: |
+          set -euo pipefail
+          archive=$(ls -t backups/*.tar.gz | head -1)
+          echo "archive: $archive"
+          # The checksum file must exist and match. A backup nobody can verify
+          # is a backup nobody should trust at 3am.
+          sha256sum -c "$archive.sha256"
+          # And it must actually contain all three parts. `restore` checks this
+          # too, but asserting here names which part is missing.
+          tar -tzf "$archive" | sed 's|^[^/]*/||' | sort | tee /tmp/members.txt
+          grep -qx 'database.sql' /tmp/members.txt
+          grep -qx 'manifest.txt' /tmp/members.txt
+          grep -qx 'checksums.sha256' /tmp/members.txt
+          grep -q '^storage/' /tmp/members.txt \
+            || { echo "❌ archive contains no object storage — documents would not survive"; exit 1; }
+          echo "$archive" > /tmp/archive-path
+
+      # ── Destroy ──
+      # Not "delete some rows". The failure a backup exists for is losing the
+      # stack, so the drill drops the database and removes the bucket outright.
+      - name: Destroy the data
+        run: |
+          set -euo pipefail
+          . ./scripts/ci/drill-env.sh
+          docker compose -f "$COMPOSE" stop app
+          docker compose -f "$COMPOSE" exec -T db psql -U "$DB_USER" -d postgres \
+            -c "DROP DATABASE \"$DB_NAME\";"
+          docker compose -f "$COMPOSE" exec -T minio sh -c \
+            "mc alias set d http://127.0.0.1:9000 \"\$MINIO_ROOT_USER\" \"\$MINIO_ROOT_PASSWORD\" >/dev/null \
+             && mc rb --force d/$S3_BUCKET"
+          echo "✅ database dropped and bucket removed"
+
+      - name: Confirm the instance is genuinely broken
+        run: |
+          set -euo pipefail
+          # If /api/ready still passed here, the destroy step did not destroy
+          # anything and the restore below would prove nothing at all.
+          docker compose -f "$COMPOSE" up -d app
+          sleep 20
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/ready || echo 000)
+          echo "readiness after destruction: $code"
+          [ "$code" != "200" ] || { echo "❌ instance still reports ready after its database was dropped"; exit 1; }
+
+      - name: Restore
+        env:
+          REQCORE_ASSUME_YES: "1"
+        run: ./reqcorectl restore "$(cat /tmp/archive-path)"
+
+      - name: Assert readiness
+        run: |
+          set -euo pipefail
+          curl -fsS http://localhost:3000/api/ready | tee /tmp/ready.json
+          python3 -c "
+          import json
+          r = json.load(open('/tmp/ready.json'))
+          assert r['status'] == 'ok', r
+          assert all(c['ok'] for c in r['checks'].values()), r['checks']
+          print('✅ ready after restore')
+          "
+
+      - name: Assert the data came back
+        run: |
+          set -euo pipefail
+          ./scripts/ci/drill-state.sh > /tmp/after.txt
+          echo "── before ──"; cat /tmp/before.txt
+          echo "── after ──";  cat /tmp/after.txt
+          if diff -u /tmp/before.txt /tmp/after.txt; then
+            echo "✅ every counted entity survived the destroy/restore cycle"
+          else
+            echo "❌ data differs after restore — the archive is not a backup"
+            exit 1
+          fi
+
+      - name: Assert documents are byte-identical
+        run: |
+          set -euo pipefail
+          # Object *count* matching is not enough: a truncated or empty-bodied
+          # object restores as a file that exists and is worthless. A recruiter
+          # would only find out weeks later, opening a CV.
+          . ./scripts/ci/drill-env.sh
+          archive=$(cat /tmp/archive-path)
+          rm -rf /tmp/arc && mkdir /tmp/arc
+          tar -xzf "$archive" -C /tmp/arc
+          root=$(find /tmp/arc -mindepth 1 -maxdepth 1 -type d)
+
+          # Into a file, and every `exec -T` below gets /dev/null: docker forwards
+          # its stdin into the container and drains it, so a loop fed by a pipe
+          # or here-string loses its remaining input to the first exec and
+          # compares exactly one document while reporting success.
+          find "$root/storage" -type f | sed "s|^$root/storage/||" | head -25 > /tmp/keys.txt
+          expected=$(grep -c . /tmp/keys.txt)
+
+          checked=0
+          while IFS= read -r key; do
+            [ -n "$key" ] || continue
+            docker compose -f "$COMPOSE" exec -T minio sh -c \
+              "mc alias set v http://127.0.0.1:9000 \"\$MINIO_ROOT_USER\" \"\$MINIO_ROOT_PASSWORD\" >/dev/null \
+               && mc cat \"v/$S3_BUCKET/$key\"" > /tmp/live.bin < /dev/null
+            live=$(sha256sum /tmp/live.bin | cut -d' ' -f1)
+            want=$(sha256sum "$root/storage/$key" | cut -d' ' -f1)
+            if [ "$live" != "$want" ]; then
+              echo "❌ $key differs after restore ($live != $want)"
+              exit 1
+            fi
+            checked=$((checked + 1))
+          done < /tmp/keys.txt
+
+          [ "$checked" -gt 0 ] || { echo "❌ no documents were compared"; exit 1; }
+          # Comparing *some* documents is how this step passed while checking one
+          # of six. It has to compare every key it found.
+          [ "$checked" -eq "$expected" ] \
+            || { echo "❌ compared $checked of $expected documents"; exit 1; }
+          echo "✅ $checked documents byte-identical after restore"
+
+      - name: Collect diagnostics on failure
+        if: failure()
+        run: |
+          ./reqcorectl doctor || true
+          docker compose -f "$COMPOSE" ps || true
+          docker compose -f "$COMPOSE" logs app --tail=300 || true
+
+      - name: Upload artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: drill-failure-diagnostics
+          # Only the doctor bundle: it is redacted by construction (env key
+          # names, never values). .env and the backup archive are deliberately
+          # NOT uploaded — they contain generated secrets and, on a real host,
+          # candidate data.
+          path: reqcore-doctor-*.tar.gz
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f "$COMPOSE" down -v || true

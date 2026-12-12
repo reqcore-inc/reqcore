@@ -1,0 +1,1 @@
+ALTER TABLE "job" ADD COLUMN "hero_title_width" integer DEFAULT 60 NOT NULL;

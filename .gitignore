@@ -1,0 +1,53 @@
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.playwright-mcp/
+
+
+*.code-workspace
+
+# Snyk Security Extension - AI Rules (auto-generated)
+.github/instructions/snyk_rules.instructions.md
+
+# Local scratch output (generated PDFs, etc.)
+tmp/
+
+# One-off scratch scripts. These get written against a live DATABASE_URL and
+# are routinely missing a WHERE clause; naming one `_tmp-*` keeps it local.
+_tmp-*.ts
+_tmp-*.js
+
+# reqcorectl artifacts — these contain live customer data and secrets.
+# Backups are a personal-data store; doctor bundles describe a production
+# topology. Neither belongs in git, even by accident.
+/backups/
+reqcore-doctor-*.tar.gz
+reqcore-backup-*.tar.gz
+docker-compose.drill.yml

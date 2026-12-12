@@ -1,0 +1,104 @@
+version: 2
+
+# Dependency updates run on autopilot: .github/workflows/deps-autopilot.yml
+# merges these PRs once every gate check has passed, and opens a single
+# "Dependencies & CI need attention" issue only when something needs a human.
+#
+# Grouping keeps the PR list short: a normal week produces one npm PR for
+# production deps, one for dev deps, and at most one security PR. The cost
+# is that one bad package holds back its whole group; when that happens the
+# autopilot issue names the failing check.
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Oslo
+    open-pull-requests-limit: 5
+    # Wait before proposing a fresh release. Broken and hijacked npm
+    # versions are usually yanked within days, and these PRs merge without
+    # anyone reading them. Security updates ignore cooldown.
+    cooldown:
+      semver-patch-days: 3
+      semver-minor-days: 7
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+      # Auth gets its own PR. Its minors have renamed exports and needed
+      # schema changes (1.7 is held back by ~1.6 in package.json), and when
+      # one fails it should not hold back the other production updates.
+      better-auth:
+        applies-to: version-updates
+        patterns:
+          - "better-auth"
+          - "@better-auth/*"
+      # 0.x packages break on minor releases, so they get their own PR: when
+      # one fails, the other production updates still merge. A package goes
+      # to the first group it matches, so these must stay above the others.
+      pre-1-0:
+        applies-to: version-updates
+        patterns:
+          - "@nuxtjs/mdc"
+          - "@opentelemetry/*"
+          - "drizzle-orm"
+          - "drizzle-kit"
+          - "sharp"
+        update-types:
+          - minor
+      production-dependencies:
+        applies-to: version-updates
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      dev-dependencies:
+        applies-to: version-updates
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    # Majors are a deliberate upgrade, not a weekly chore. A vulnerability
+    # that only a major fixes still surfaces: the autopilot audits main and
+    # raises it.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # 1.7 is a migration, not an update: SSO callbacks move to
+      # /api/auth/callback/:id (breaking every customer IdP registration),
+      # Account.issuer needs a data backfill, and Entra accounts re-key from
+      # sub to oid. 1.6 patches still arrive; a 1.6-only advisory still
+      # surfaces through the autopilot's audit. Remove these when the
+      # migration is planned.
+      - dependency-name: "better-auth"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@better-auth/*"
+        update-types: ["version-update:semver-minor"]
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(dev-deps)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Oslo
+    # Actions are published as floating major tags (v6, v7), so every update
+    # is a major. They run only in CI, never in the product, and the PR's own
+    # checks exercise most of them, so the autopilot merges these on green.
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore(actions)"

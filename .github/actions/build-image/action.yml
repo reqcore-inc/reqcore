@@ -1,0 +1,56 @@
+name: Build one platform of the Reqcore image
+description: >
+  Builds the image for a single platform on a runner of that architecture and
+  pushes it by digest, untagged. docker-publish.yml runs this once per platform
+  and then joins the digests into one multi-arch tag set.
+
+inputs:
+  platform:
+    description: Docker platform, e.g. linux/amd64
+    required: true
+  images:
+    description: Image names, one per line, as for docker/metadata-action
+    required: true
+  build-time:
+    description: ISO 8601 build timestamp, shared by every platform
+    required: true
+
+outputs:
+  digest:
+    description: Digest of the pushed single-platform image
+    value: ${{ steps.build.outputs.digest }}
+
+runs:
+  using: composite
+  steps:
+    # Blacksmith's builder keeps the layer cache on a sticky disk next to the
+    # runner, so unchanged layers (npm ci above all) are reused across runs
+    # without uploading or downloading a cache. One cache per architecture:
+    # they share no layers, and one key would make each evict the other's.
+    - name: Set up Docker builder (Blacksmith layer cache)
+      uses: useblacksmith/setup-docker-builder@v2
+      with:
+        cache-key: Dockerfile-${{ inputs.platform }}
+
+    # Labels only; tags are applied once, by the merge job.
+    - name: Extract Docker metadata
+      id: meta
+      uses: docker/metadata-action@v6
+      with:
+        images: ${{ inputs.images }}
+
+    - name: Build and push by digest
+      id: build
+      uses: useblacksmith/build-push-action@v2
+      with:
+        context: .
+        platforms: ${{ inputs.platform }}
+        labels: ${{ steps.meta.outputs.labels }}
+        # One name per registry so the same digest lands in each of them.
+        tags: ${{ inputs.images }}
+        outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+        build-args: |
+          GIT_SHA=${{ github.sha }}
+          BUILD_TIME=${{ inputs.build-time }}
+        provenance: mode=max
+        sbom: true

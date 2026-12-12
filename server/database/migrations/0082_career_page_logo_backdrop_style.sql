@@ -1,0 +1,1 @@
+ALTER TABLE "career_page" ADD COLUMN "logo_backdrop_style" text DEFAULT 'auto' NOT NULL;

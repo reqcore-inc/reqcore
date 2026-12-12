@@ -1,0 +1,386 @@
+{
+  "common": {
+    "language": "Sprache",
+    "selectLanguage": "Sprache auswählen",
+    "save": "Speichern",
+    "cancel": "Abbrechen"
+  },
+  "home": {
+    "nav": {
+      "features": "Funktionen",
+      "pricing": "Preise",
+      "openPositions": "Offene Stellen",
+      "roadmap": "Roadmap",
+      "blog": "Blog",
+      "github": "GitHub",
+      "dashboard": "Dashboard",
+      "logIn": "Anmelden",
+      "signUp": "Registrieren"
+    },
+    "badge": "Hosted ATS for modern hiring teams",
+    "hero": {
+      "titleLine1": "Hiring software",
+      "titleHighlight": "that starts free.",
+      "subtitle": "Track your first role in Reqcore with 1 active job and 300 applicants free. Upgrade only when your hiring pipeline grows.",
+      "goToDashboard": "Zum Dashboard",
+      "signIn": "Anmelden",
+      "createAccount": "Konto erstellen",
+      "ctaDemo": "Live-Demo testen",
+      "ctaStart": "Start free",
+      "hint": "Try the demo with sample data, no sign-up needed"
+    },
+    "pillars": {
+      "yourData": {
+        "label": "One free active job",
+        "desc": "Run a real hiring process before you pay. No credit card needed."
+      },
+      "auditable": {
+        "label": "300 applicants included",
+        "desc": "Enough room to test sourcing, screening, and pipeline flow on a real role."
+      },
+      "unlimitedSeats": {
+        "label": "Unbegrenzte Plätze",
+        "desc": "Add your hiring team without turning every collaborator into another seat charge."
+      }
+    },
+    "footer": {
+      "source": "Pricing",
+      "tagline": "Reqcore — applicant tracking that starts free"
+    }
+  },
+  "retention": {
+    "title": "Datenschutz & Aufbewahrung",
+    "description": "Datenschutzhinweise konfigurieren und Bewerberdaten nach Ablauf der Aufbewahrungsfrist automatisch entfernen.",
+    "policy": {
+      "title": "Aufbewahrungsrichtlinie",
+      "description": "Gemessen ab der letzten Aktivität im Bewerbungsverfahren.",
+      "enable": "Automatische Aufbewahrung aktivieren",
+      "enableHelp": "Abgelaufene Bewerber werden vor der endgültigen Löschung in Quarantäne verschoben. Bestehende Daten erhalten zunächst eine Prüffrist.",
+      "months": "Aufbewahrungsfrist (Monate)",
+      "quarantineDays": "Quarantänefrist (Tage)",
+      "quarantineHelp": "Wiederherstellbare Schonfrist vor der endgültigen Löschung."
+    },
+    "privacy": {
+      "title": "Datenschutzhinweis im Bewerbungsformular",
+      "description": "Wird Bewerbern im öffentlichen Bewerbungsformular angezeigt.",
+      "url": "URL der Datenschutzerklärung",
+      "email": "Datenschutz-Kontaktadresse",
+      "text": "Hinweistext (optional)",
+      "defaultNotice": "{organization} verarbeitet die von Ihnen übermittelten Angaben, um Ihre Bewerbung zu prüfen und zu beantworten. Das Kontrollkästchen bestätigt nur, dass dieser Hinweis angezeigt wurde; es ist keine Einwilligung in die Verarbeitung.",
+      "defaultNoticeFallback": "{organization} verarbeitet die von Ihnen übermittelten Angaben, um Ihre Bewerbung zu prüfen und zu beantworten. {organization} muss die genaue Rechtsgrundlage und die Kriterien für die Speicherdauer angeben; wenden Sie sich an die Organisation, wenn diese Angaben hier oder in der Stellenanzeige fehlen.",
+      "thisOrganization": "diese Organisation",
+      "policyLink": "Datenschutzerklärung",
+      "contactLabel": "Kontakt"
+    },
+    "save": {
+      "button": "Änderungen speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Gespeichert!",
+      "permission": "Nur Administratoren und Eigentümer können diese Einstellungen ändern."
+    },
+    "review": {
+      "title": "Bevorstehende Löschungen",
+      "description": "Bewerber, deren Frist abläuft, die in Quarantäne sind oder ausgenommen wurden.",
+      "instanceDisabled": "Die automatische Bereinigung wurde vom Instanzadministrator pausiert. Richtlinien und Prüfdaten bleiben unverändert.",
+      "loading": "Wird geladen…",
+      "empty": "Keine Prüfung erforderlich. Keine Bewerber nähern sich ihrer Aufbewahrungsgrenze.",
+      "expires": "Läuft am {date} ab",
+      "erases": "Löschung am {date}",
+      "exemptUntil": "Ausgenommen bis {date}"
+    },
+    "status": {
+      "expiring": "Läuft bald ab",
+      "expired": "Abgelaufen",
+      "quarantined": "In Quarantäne",
+      "exempt": "Ausgenommen"
+    },
+    "actions": {
+      "export": "Daten exportieren",
+      "restore": "Wiederherstellen",
+      "hold": "Rechtliche Sperre hinzufügen",
+      "clearHold": "Rechtliche Sperre aufheben",
+      "erase": "Jetzt löschen",
+      "holdPrompt": "Grund für die rechtliche Sperre (z. B. ein laufender Rechtsstreit):",
+      "eraseConfirm": "{name} und alle zugehörigen Daten endgültig löschen? Dies kann nicht rückgängig gemacht werden."
+    },
+    "errors": {
+      "save": "Einstellungen konnten nicht gespeichert werden",
+      "restore": "Bewerber konnte nicht wiederhergestellt werden",
+      "hold": "Rechtliche Sperre konnte nicht hinzugefügt werden",
+      "clearHold": "Rechtliche Sperre konnte nicht aufgehoben werden",
+      "erase": "Bewerber konnte nicht gelöscht werden"
+    }
+  },
+  "career": {
+    "eyebrow": "Karriere",
+    "metaTitle": "{name} — Karriere",
+    "openRoles": "Offene Stellen",
+    "headlineWithName": "Offene Stellen bei {name}",
+    "openRolesCount": "{count} offene Stelle | {count} offene Stellen",
+    "filteredOf": "{shown} von {total}",
+    "totalCount": "{total} insgesamt",
+    "searchPlaceholder": "Stellen suchen",
+    "allLocations": "Alle Standorte",
+    "allTypes": "Alle Typen",
+    "clear": "Zurücksetzen",
+    "emptyTitle": "Keine offenen Stellen",
+    "emptyBody": "Derzeit gibt es keine offenen Stellen. Schauen Sie bald wieder vorbei.",
+    "noMatchesTitle": "Keine Stellen entsprechen Ihren Filtern",
+    "clearFilters": "Filter zurücksetzen",
+    "notFoundTitle": "Karriereseite nicht verfügbar",
+    "notFoundBody": "Dieses Unternehmen hat derzeit keine öffentliche Karriereseite.",
+    "offlineTitle": "{name} nimmt derzeit keine Bewerbungen an",
+    "offlineBody": "Bitte schauen Sie später wieder vorbei.",
+    "posted": "Veröffentlicht am {date}",
+    "poweredBy": "Bereitgestellt von",
+    "readFullDescription": "Vollständige Beschreibung lesen",
+    "showLess": "Weniger anzeigen",
+    "type": {
+      "full_time": "Vollzeit",
+      "part_time": "Teilzeit",
+      "contract": "Auf Vertragsbasis",
+      "internship": "Praktikum"
+    },
+    "experience": {
+      "junior": "Junior",
+      "mid": "Mittlere Ebene",
+      "senior": "Senior",
+      "lead": "Lead"
+    },
+    "remote": {
+      "remote": "Remote",
+      "hybrid": "Hybrid",
+      "onsite": "Vor Ort"
+    }
+  },
+  "jobs": {
+    "list": {
+      "metaTitle": "Offene Stellen — Stellenbörse",
+      "metaDescription": "Durchsuchen Sie offene Stellen bei Reqcore und bewerben Sie sich direkt. Finden Sie Ihre nächste Karrierechance bei Unternehmen, die Transparenz schätzen.",
+      "ogTitle": "Offene Stellen — Reqcore Stellenbörse",
+      "ogDescription": "Durchsuchen Sie offene Stellen und bewerben Sie sich direkt. Unterstützt durch das Open-Source-ATS, das Ihnen wirklich gehört.",
+      "twitterDescription": "Durchsuchen Sie offene Stellen und bewerben Sie sich direkt.",
+      "title": "Offene Stellen",
+      "subtitle": "Durchsuchen Sie unsere aktuellen offenen Stellen und finden Sie Ihre nächste Chance.",
+      "searchPlaceholder": "Stellen nach Titel oder Standort suchen…",
+      "allTypes": "Alle Typen",
+      "loading": "Stellen werden geladen…",
+      "errorLoad": "Stellen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+      "retry": "Erneut versuchen",
+      "emptyTitle": "Keine offenen Stellen",
+      "emptyFiltered": "Keine Stellen entsprechen Ihren aktuellen Filtern. Passen Sie Ihre Suche an.",
+      "emptyDefault": "Derzeit gibt es keine offenen Stellen. Schauen Sie bald wieder vorbei!",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "pageOf": "Seite {page} von {total}",
+      "totalCount": "{count} offene Stelle | {count} offene Stellen"
+    },
+    "detail": {
+      "metaTitleFallback": "Stellendetails",
+      "metaDescriptionFallback": "Stellendetails ansehen und bewerben",
+      "hiringNow": "Wir stellen ein",
+      "metaApplyFor": "Bewerben Sie sich für",
+      "metaAt": "bei",
+      "metaIn": "in",
+      "notFoundTitle": "Stelle nicht gefunden",
+      "notFoundBody": "Diese Stelle ist möglicherweise nicht mehr verfügbar oder nimmt derzeit keine Bewerbungen an.",
+      "browseAll": "Alle Stellen durchsuchen",
+      "allPositions": "Alle Stellen",
+      "negotiable": "Verhandelbar",
+      "postedOn": "Veröffentlicht am {date}",
+      "applyNow": "Jetzt bewerben",
+      "applyTime": "Dauert nur wenige Minuten · Kein Konto erforderlich",
+      "seeAllRoles": "Alle offenen Stellen bei {name} ansehen",
+      "careerPageTitle": "Karriere bei {name}",
+      "careerPageDescription": "Unternehmenskarriereseite besuchen und alle offenen Stellen ansehen",
+      "companyLogoAlt": "Logo von {name}",
+      "aboutRole": "Über diese Stelle",
+      "questionsTitle": "Bewerbungsfragen",
+      "questionsIntro": "Sie werden gebeten, {count} zusätzliche Frage zu beantworten, wenn Sie sich bewerben. | Sie werden gebeten, {count} zusätzliche Fragen zu beantworten, wenn Sie sich bewerben.",
+      "required": "Erforderlich",
+      "readyTitle": "Bereit, sich zu bewerben?",
+      "readyBody": "Reichen Sie Ihre Bewerbung in nur wenigen Minuten ein.",
+      "applyForPosition": "Für diese Stelle bewerben"
+    },
+    "apply": {
+      "metaApplyPrefix": "Bewerbung",
+      "metaTitleFallback": "Bewerben",
+      "metaDescriptionFallback": "Reichen Sie Ihre Bewerbung ein",
+      "notFoundTitle": "Stelle nicht gefunden",
+      "notFoundBody": "Diese Stelle wurde möglicherweise bereits besetzt oder nimmt keine Bewerbungen mehr an.",
+      "backHome": "Zurück zur Startseite",
+      "backToDetails": "Zurück zu den Stellendetails",
+      "genericError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "validation": {
+        "firstNameRequired": "Vorname ist erforderlich",
+        "lastNameRequired": "Nachname ist erforderlich",
+        "emailRequired": "E-Mail-Adresse ist erforderlich",
+        "emailInvalid": "Ungültige E-Mail-Adresse",
+        "phoneRequired": "Telefonnummer ist erforderlich",
+        "resumeRequired": "Lebenslauf ist erforderlich",
+        "coverLetterRequired": "Anschreiben ist erforderlich",
+        "coverLetterTooLong": "Das Anschreiben darf höchstens 10.000 Zeichen umfassen.",
+        "fileTooLarge": "Datei zu groß. Maximal {max} MB.",
+        "fieldRequired": "Dieses Feld ist erforderlich",
+        "answerTooLong": "Die Antwort darf höchstens {max} Zeichen umfassen.",
+        "rankingIncomplete": "Ordnen Sie jeden Punkt genau einmal ein."
+      },
+      "errors": {
+        "field_required": "{field} ist erforderlich.",
+        "field_too_long": "{field} darf höchstens {max} Zeichen umfassen.",
+        "field_invalid": "{field} ist ungültig.",
+        "email_invalid": "Geben Sie eine gültige E-Mail-Adresse ein.",
+        "privacy_not_accepted": "Bitte bestätigen Sie, dass Sie die Datenschutzhinweise gelesen haben, bevor Sie sich bewerben.",
+        "answer_too_long": "Eine Ihrer Antworten ist zu lang. Maximal {max} Zeichen.",
+        "question_answer_too_long": "Ihre Antwort auf „{question}“ ist zu lang. Maximal {max} Zeichen.",
+        "too_many_selections": "Sie haben zu viele Optionen ausgewählt. Maximal {max}.",
+        "too_many_answers": "Es wurden zu viele Antworten übermittelt.",
+        "no_form_data": "Wir konnten Ihre Eingabe nicht lesen. Bitte versuchen Sie es erneut.",
+        "invalid_responses_format": "Wir konnten Ihre Antworten nicht lesen. Bitte versuchen Sie es erneut.",
+        "job_not_open": "Diese Stelle nimmt keine Bewerbungen mehr an.",
+        "phone_required": "Für diese Stelle ist eine Telefonnummer erforderlich.",
+        "resume_required": "Für diese Stelle ist ein Lebenslauf erforderlich.",
+        "cover_letter_required": "Für diese Stelle ist ein Anschreiben erforderlich.",
+        "open_applications_closed": "Dieser Arbeitgeber nimmt derzeit keine Initiativbewerbungen an.",
+        "talent_bank_opt_in_required": "Eine Initiativbewerbung kann nur mit Ihrer Zustimmung aufbewahrt werden, dieses Kästchen muss daher angekreuzt sein.",
+        "missing_required_answers": "Fehlende Pflichtantworten: {questions}",
+        "file_too_large": "Datei zu groß. Maximal {maxMb} MB.",
+        "invalid_file_type": "Dateityp nicht unterstützt. Erlaubt: PDF, DOC, DOCX.",
+        "invalid_resume_file_type": "Dateityp des Lebenslaufs nicht unterstützt. Erlaubt: PDF, DOC, DOCX.",
+        "already_applied": "Sie haben sich bereits auf diese Stelle beworben.",
+        "document_limit_reached": "Dokumentgrenze erreicht. Maximal {max} Dokumente.",
+        "resume_upload_failed": "Wir konnten Ihren Lebenslauf nicht hochladen. Bitte versuchen Sie es erneut.",
+        "rate_limited": "Zu viele Bewerbungen übermittelt. Bitte versuchen Sie es später erneut.",
+        "invalid_ranking": "Bitte ordnen Sie bei „{question}“ jeden Punkt genau einmal ein."
+      },
+      "unsavedWarning": "Sie haben Ihre Bewerbung noch nicht abgeschlossen. Wenn Sie diese Seite verlassen, gehen Ihre Antworten verloren.",
+      "draft": {
+        "saveForLater": "Speichern und später fortsetzen",
+        "saveNow": "Jetzt speichern",
+        "saving": "Wird gespeichert …",
+        "savedAt": "Entwurf um {time} gespeichert. Änderungen werden automatisch gespeichert.",
+        "saveError": "Speichern gerade nicht möglich. Wir versuchen es erneut, während Sie weiterschreiben.",
+        "saveFailed": "Die Bewerbung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+        "emailNeeded": "Geben Sie Ihre E-Mail-Adresse ein, damit wir Ihnen einen Link zu Ihrer Bewerbung senden können.",
+        "noticeCreated": "Gespeichert. Wir haben einen Link an {email} gesendet, damit Sie auf jedem Gerät weitermachen können. Ab jetzt werden Ihre Änderungen samt Anhängen automatisch gespeichert. Nichts wird gesendet, bevor Sie absenden.",
+        "noticeEmailed": "Für {email} gibt es bereits eine gespeicherte Bewerbung. Wir haben Ihnen den Link dazu gesendet.",
+        "noticeRestored": "Willkommen zurück. Ihre gespeicherte Bewerbung ist geladen, Änderungen werden automatisch gespeichert.",
+        "noticeExpired": "Dieser Link ist abgelaufen. Geben Sie Ihre E-Mail-Adresse ein und wählen Sie „Speichern und später fortsetzen“, um einen neuen zu erhalten.",
+        "noticeClosed": "Hier werden keine Bewerbungen mehr angenommen, Ihr Entwurf kann nicht mehr abgesendet werden.",
+        "fileKept": "Mit Ihrem Entwurf gespeichert",
+        "uploadFailed": "Diese Datei konnte nicht mit dem Entwurf gespeichert werden. Sie wird beim Absenden trotzdem übermittelt.",
+        "noticeGone": "Sie haben diese Bewerbung bereits abgesendet, oder der Entwurf wurde entfernt. Den Link zum Ansehen oder Ändern finden Sie in Ihrer Bestätigungs-E-Mail."
+      }
+    },
+    "confirmation": {
+      "metaTitle": "Bewerbung eingereicht",
+      "title": "Bewerbung eingegangen",
+      "thanksWithTitle": "Vielen Dank für Ihre Bewerbung auf {title}. Ihre Angaben liegen nun dem Einstellungsteam vor.",
+      "thanksPlain": "Vielen Dank für Ihre Bewerbung. Ihre Angaben liegen nun dem Einstellungsteam vor.",
+      "received": "Erfolgreich gesendet",
+      "backToCareerPage": "Zurück zur Karriereseite von {name}",
+      "browseMore": "Weitere Stellen durchsuchen",
+      "backHome": "Zurück zur Startseite"
+    },
+    "form": {
+      "cardTitle": "Ihre Bewerbung",
+      "requiredHint": "Mit {mark} markierte Felder sind erforderlich.",
+      "firstName": "Vorname",
+      "firstNamePlaceholder": "Anna",
+      "lastName": "Nachname",
+      "lastNamePlaceholder": "Muster",
+      "email": "E-Mail",
+      "emailPlaceholder": "sie{'@'}beispiel.de",
+      "phone": "Telefon",
+      "optional": "(optional)",
+      "phonePlaceholder": "+49 30 12345678",
+      "resume": "Lebenslauf",
+      "resumeHelp": "PDF, DOC oder DOCX — max. {max} MB",
+      "change": "Ändern",
+      "chooseFile": "Datei auswählen",
+      "coverLetter": "Anschreiben",
+      "coverLetterPlaceholder": "Erzählen Sie uns, warum Sie sich für diese Stelle interessieren…",
+      "coverLetterMax": "Maximal 10.000 Zeichen.",
+      "additionalQuestions": "Zusätzliche Fragen",
+      "submit": "Bewerbung absenden",
+      "submitting": "Wird gesendet…",
+      "confidential": "Ihre Angaben werden vertraulich behandelt.",
+      "conditionalHint": "Wird angezeigt, wenn „{question}“ passt"
+    },
+    "question": {
+      "selectOption": "Option auswählen…",
+      "yes": "Ja",
+      "chooseFileHint": "Datei auswählen (PDF, DOC, DOCX — max. {max} MB)",
+      "urlPlaceholder": "https://…",
+      "charactersLeft": "{count} Zeichen übrig | {count} Zeichen übrig | {count} Zeichen übrig",
+      "rankingHint": "Bringen Sie die Punkte in eine Reihenfolge, den wichtigsten oben. Ziehen Sie sie oder nutzen Sie die Pfeiltasten.",
+      "rankingListLabel": "Ihre Rangfolge",
+      "rankingPosition": "Platz {position} von {total}:",
+      "rankingMoveUp": "„{item}“ nach oben verschieben",
+      "rankingMoveDown": "„{item}“ nach unten verschieben",
+      "rankingDrag": "Zum Umordnen ziehen",
+      "rankingKeepOrder": "Diese Reihenfolge verwenden",
+      "rankingDone": "Rangfolge in dieser Reihenfolge gespeichert",
+      "rankingClear": "Rangfolge löschen",
+      "rankingMoved": "„{item}“ auf Platz {position} von {total} verschoben",
+      "rankingConfirmed": "Rangfolge wie angezeigt festgelegt",
+      "rankingCleared": "Rangfolge gelöscht"
+    },
+    "manage": {
+      "withdrawTitle": "Bewerbung zurückziehen",
+      "withdrawBody": "{organization} wird sie nicht weiter berücksichtigen. Das lässt sich nicht rückgängig machen; um wieder teilzunehmen, müssten Sie sich erneut bewerben.",
+      "withdrawButton": "Zurückziehen",
+      "withdrawReason": "Möchten Sie ihnen etwas mitteilen?",
+      "withdrawConfirm": "Ja, Bewerbung zurückziehen",
+      "withdrawCancel": "Behalten",
+      "withdrawFailed": "Die Bewerbung konnte nicht zurückgezogen werden. Bitte versuchen Sie es erneut.",
+      "withdrawnOn": "Sie haben diese Bewerbung am {date} zurückgezogen."
+    }
+  },
+  "dashboard": {
+    "questionForm": {
+      "conditionLabel": "Diese Frage anzeigen",
+      "conditionAlways": "Immer",
+      "conditionWhen": "Nur wenn „{question}“ beantwortet wird mit …",
+      "conditionAnswerIs": "… einer dieser Antworten:",
+      "conditionTicked": "Angekreuzt",
+      "conditionUnticked": "Nicht angekreuzt",
+      "errConditionValue": "Wählen Sie mindestens eine Antwort, die diese Frage anzeigt.",
+      "rankingItems": "Zu ordnende Punkte",
+      "rankingItemsHelp": "Bewerbende bringen alle Punkte in eine Reihenfolge, vom wichtigsten zum unwichtigsten.",
+      "phRankingItem": "Punkt {n}",
+      "addRankingItem": "Punkt hinzufügen",
+      "removeOption": "Punkt {n} entfernen",
+      "errRankingMin": "Fügen Sie mindestens {min} Punkte hinzu.",
+      "errRankingMax": "Eine Rangfolge kann höchstens {max} Punkte haben."
+    },
+    "applicationBuilder": {
+      "conditional": "Bedingt"
+    },
+    "applications": {
+      "detail": {
+        "withdrawnByApplicant": "Vom Bewerber zurückgezogen"
+      }
+    },
+    "questionTypes": {
+      "ranking": "Prioritäten-Rangfolge"
+    },
+    "revisions": {
+      "before": "Vorher",
+      "after": "Nachher"
+    }
+  },
+  "uploadLimit": {
+    "settings": {
+      "title": "Dateigröße für Bewerbende",
+      "description": "Die größte Datei, die Bewerbende anhängen können (Lebenslauf und Datei-Fragen).",
+      "label": "Maximale Dateigröße",
+      "help": "Zwischen {min} und {max} MB. Standard: {default} MB.",
+      "freeHelp": "Der Free-Plan erlaubt bis zu {default} MB. Upgraden Sie, um bis zu 100 MB festzulegen.",
+      "invalid": "Geben Sie eine ganze Zahl zwischen {min} und {max} ein.",
+      "save": "Speichern",
+      "saved": "Gespeichert",
+      "saveError": "Die Einstellung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+    }
+  }
+}
